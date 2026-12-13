@@ -2,12 +2,11 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Bullets, Button, Card, Chip, CoinGeckoAttribution, Label, Line, Small } from '../../components/ui'
-import { DEMO } from '../../domain/demo'
 import { bpsToPercent, formatUsd, shorten } from '../../domain/format'
 import type { Quote } from '../../domain/types'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { useAppStore } from '../../state/AppStore'
-import { acceptanceMatchesQuote, isLive } from '../../state/selectors'
+import { acceptanceMatchesQuote } from '../../state/selectors'
 import { alpha, colors, layout, text } from '../../theme/theme'
 
 interface VerdictActions {
@@ -27,9 +26,8 @@ export function VerdictCard({
   verdictRef: React.RefObject<React.ComponentRef<typeof View> | null>
   actions: VerdictActions
 }) {
-  const { state, update } = useAppStore()
+  const { state } = useAppStore()
   const { connect } = useWalletActions()
-  const live = isLive(state)
   const busy = !!state.loading
   const { assessment } = quote
   const tone = assessment.allowed ? colors.accent : colors.warning
@@ -39,7 +37,7 @@ export function VerdictCard({
       {/* Captured as the shareable image: keep it self-contained. */}
       <View ref={verdictRef} collapsable={false} style={styles.capture}>
         <View style={layout.row}>
-          <Label>{live ? `${state.quantity} ${quote.market.symbol}` : 'Demo result'}</Label>
+          <Label>{`${state.quantity} ${quote.market.symbol}`}</Label>
           <Chip label={assessment.allowed ? 'Fair deal' : 'Ask for USDC'} color={tone} />
         </View>
         <Small>Listed price says</Small>
@@ -51,25 +49,21 @@ export function VerdictCard({
         <View style={[styles.haircut, { borderColor: alpha(tone, '55') }]}>
           <Text style={{ color: tone, fontWeight: '900', fontSize: 18 }}>−{bpsToPercent(assessment.lossBps)}%</Text>
           <Small style={{ flex: 1 }}>
-            below the listed price · you said up to {live ? `${state.maxLoss}%` : '10%'} is OK
+            below the listed price · you said up to {state.maxLoss}% is OK
           </Small>
         </View>
         <Small>
-          {live
-            ? `Checked ${new Date(quote.quote.fetchedAt).toLocaleString()} · prices from CoinGecko, selling price from Jupiter`
-            : 'Sample numbers · PayWise demo'}
+          {`Checked ${new Date(quote.quote.fetchedAt).toLocaleString()} · prices from CoinGecko, selling price from Jupiter`}
         </Small>
       </View>
 
-      {live && (
-        <Button
-          secondary
-          icon="share-outline"
-          title="Share result"
-          disabled={busy}
-          onPress={() => actions.shareVerdict(quote)}
-        />
-      )}
+      <Button
+        secondary
+        icon="share-outline"
+        title="Share result"
+        disabled={busy}
+        onPress={() => actions.shareVerdict(quote)}
+      />
 
       <Label>Details</Label>
       <Line label="Likely amount" value={formatUsd(assessment.expected)} />
@@ -79,15 +73,13 @@ export function VerdictCard({
       />
       <Line label="Sold through" value={quote.quote.router} />
       <Bullets items={assessment.reasons} />
-      {live && <CoinGeckoAttribution />}
+      <CoinGeckoAttribution />
       <Small>
-        {live
-          ? 'Prices change quickly, so this check is only good for a few minutes. Network and cash-out fees are not included. 1 USDC is treated as $1.'
-          : 'Made-up numbers. Nothing was looked up.'}
+        Prices change quickly, so this check is only good for a few minutes. Network and cash-out fees are not
+        included. 1 USDC is treated as $1.
       </Small>
 
-      {live ? (
-        <>
+      <>
           {!assessment.allowed && (
             <Button
               secondary
@@ -126,14 +118,7 @@ export function VerdictCard({
               onPress={actions.sharePaymentRequest}
             />
           )}
-        </>
-      ) : (
-        <Button
-          icon="arrow-forward"
-          title={`Agree on ${formatUsd(DEMO.agreedUsdc).replace('.00', '')} in USDC instead`}
-          onPress={() => update({ demoStage: 2, tab: 'reserve' })}
-        />
-      )}
+      </>
     </Card>
   )
 }

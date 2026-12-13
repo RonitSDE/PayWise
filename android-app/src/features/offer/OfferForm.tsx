@@ -16,7 +16,7 @@ export function OfferForm({ onAssess }: { onAssess: () => void }) {
 
   return (
     <Card>
-      <Label>PAID IN</Label>
+      <Label>Which token are you being paid in?</Label>
       <View style={layout.wrap}>
         {QUICK_TOKENS.map((token) => (
           <Pill
@@ -34,21 +34,21 @@ export function OfferForm({ onAssess }: { onAssess: () => void }) {
       </View>
       {showMintField && (
         <Field
-          label="Token mint address"
+          label="Token address"
           value={state.mint}
-          placeholder="Paste any Solana token mint"
+          placeholder="Paste the token's address"
           onChangeText={(value) => update({ mint: value.trim(), ...CLEARED_ASSESSMENT })}
           editable={!frozen}
         />
       )}
       <Field
-        label="How many tokens are you being paid?"
+        label="How many tokens?"
         value={state.quantity}
         onChangeText={(quantity) => update({ quantity, ...CLEARED_ASSESSMENT })}
         numeric
         editable={!frozen}
       />
-      <Label>MAX HAIRCUT YOU'LL ACCEPT</Label>
+      <Label>How much below market price is OK?</Label>
       <View style={layout.wrap}>
         {HAIRCUT_PRESETS.map((preset) => (
           <Pill
@@ -61,13 +61,13 @@ export function OfferForm({ onAssess }: { onAssess: () => void }) {
         ))}
       </View>
       <Field
-        label="Or set your own (%)"
+        label="Or type your own (%)"
         value={state.maxLoss}
         onChangeText={(maxLoss) => update({ maxLoss, quote: null })}
         numeric
         editable={!policyFrozen}
       />
-      <Button title="Check what it's really worth →" onPress={onAssess} disabled={!!state.loading || !!state.orderId} />
+      <Button icon="search" title="Check real value" onPress={onAssess} disabled={!!state.loading || !!state.orderId} />
     </Card>
   )
 }

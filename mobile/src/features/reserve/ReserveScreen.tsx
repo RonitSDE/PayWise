@@ -2,14 +2,13 @@
 import React from 'react'
 import { Text } from 'react-native'
 import { Stepper } from '../../components/Stepper'
-import { Button, Card, Field, Label, Line, ScreenTitle, Small } from '../../components/ui'
-import { DEMO, demoBills, demoPlan } from '../../domain/demo'
+import { Button, Card, Field, Line, ScreenTitle, Small } from '../../components/ui'
 import { formatUsd } from '../../domain/format'
 import type { Plan } from '../../domain/types'
 import { useOfferActions } from '../../hooks/useOfferActions'
 import { useReserveActions } from '../../hooks/useReserveActions'
 import { useAppStore } from '../../state/AppStore'
-import { isLive, isReserveProven, isUsdcOffer, journeySteps } from '../../state/selectors'
+import { isReserveProven, isUsdcOffer, journeySteps } from '../../state/selectors'
 import { colors, text } from '../../theme/theme'
 
 /** One line per bill: what the plan would hold for it. */
@@ -24,28 +23,6 @@ function PlanRows({ plan, nameOf, suffix }: { plan: Plan; nameOf: (id: string) =
         />
       ))}
     </>
-  )
-}
-
-function DemoReserveCard() {
-  const { state, update } = useAppStore()
-  const bills = demoBills()
-  const plan = demoPlan(bills)
-  return (
-    <Card>
-      <Label>Agreed pay, in USDC</Label>
-      <Text style={text.big}>{formatUsd(DEMO.agreedUsdc)}</Text>
-      <Line label="Already set aside" value={formatUsd(DEMO.existingReserve)} />
-      <Line label="Set aside now" value={formatUsd(plan.allocation)} tone={colors.accent} />
-      <Line label="Left to spend" value={formatUsd(plan.remaining)} />
-      <PlanRows plan={plan} nameOf={(id) => bills.find((b) => b.id === id)?.name ?? id} suffix="covered" />
-      <Button
-        icon="arrow-forward"
-        title="Set it aside"
-        disabled={state.demoStage < 2}
-        onPress={() => update({ demoStage: 3, tab: 'activity' })}
-      />
-    </Card>
   )
 }
 
@@ -168,22 +145,15 @@ function ReserveWalletCard() {
 
 export function ReserveScreen() {
   const { state } = useAppStore()
-  const live = isLive(state)
   return (
     <>
       <ScreenTitle
         title="Set aside for bills"
         subtitle="Convert your pay to USDC, then save for bills in due-date order."
       />
-      {live && <Stepper steps={journeySteps(state)} />}
-      {live ? (
-        <>
-          <ConversionCard />
-          <ReserveWalletCard />
-        </>
-      ) : (
-        <DemoReserveCard />
-      )}
+      <Stepper steps={journeySteps(state)} />
+      <ConversionCard />
+      <ReserveWalletCard />
     </>
   )
 }

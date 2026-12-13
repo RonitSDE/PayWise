@@ -4,17 +4,17 @@ import { transact, type Web3MobileWallet } from '@solana-mobile/mobile-wallet-ad
 import { fromBase64, toBase64 } from './bytes'
 import type { WalletSigner } from './types'
 
-const IDENTITY = { name: 'PAYWISE' }
+const IDENTITY = { name: 'PayWise' }
 const CHAIN = 'solana:mainnet'
 
 /** Authorizes the session and, when `expected` is given, refuses to continue if the wallet switched accounts. */
 async function authorize(wallet: Web3MobileWallet, expected?: string): Promise<PublicKey> {
   const auth = await wallet.authorize({ chain: CHAIN, identity: IDENTITY })
   const account = auth.accounts[0]
-  if (!account) throw new Error('Wallet returned no account.')
+  if (!account) throw new Error("Your wallet didn't share an account. Try again.")
   const publicKey = new PublicKey(fromBase64(account.address))
   if (expected && publicKey.toBase58() !== expected)
-    throw new Error('Wallet account changed. Reconnect before signing.')
+    throw new Error('Your wallet account changed. Reconnect and try again.')
   return publicKey
 }
 
@@ -28,7 +28,7 @@ export const mobileWalletAdapterSigner: WalletSigner = {
     await transact(async (wallet) => {
       await authorize(wallet, owner)
       const [signed] = await wallet.signTransactions({ transactions: [tx] })
-      if (!signed) throw new Error('Wallet returned no signed transaction.')
+      if (!signed) throw new Error("Your wallet didn't sign. Try again.")
       return signed
     }),
 
@@ -36,7 +36,7 @@ export const mobileWalletAdapterSigner: WalletSigner = {
     await transact(async (wallet) => {
       const publicKey = await authorize(wallet, owner)
       const [signed] = await wallet.signMessages({ addresses: [toBase64(publicKey.toBytes())], payloads: [payload] })
-      if (!signed) throw new Error('Wallet returned no signed message.')
+      if (!signed) throw new Error("Your wallet didn't sign. Try again.")
       return signed
     }),
 }

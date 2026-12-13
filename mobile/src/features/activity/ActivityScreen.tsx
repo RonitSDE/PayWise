@@ -3,12 +3,10 @@ import React from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { Button, Card, ExternalLink, Label, Line, ScreenTitle, Small } from '../../components/ui'
 import { explorerTxUrl } from '../../config/env'
-import { DEMO } from '../../domain/demo'
 import { formatUsd, shorten } from '../../domain/format'
 import type { Receipt } from '../../domain/types'
 import { useActivityActions } from '../../hooks/useActivityActions'
 import { useAppStore } from '../../state/AppStore'
-import { isLive } from '../../state/selectors'
 import { colors, text } from '../../theme/theme'
 
 function LiveReceipts() {
@@ -61,30 +59,13 @@ function LiveReceipts() {
   )
 }
 
-function DemoReceipt() {
-  const { state, update } = useAppStore()
-  const { demoStage } = state
-  return (
-    <>
-      <Line label="Offered (listed price)" value={formatUsd(DEMO.offerUsd)} />
-      <Line label="Agreed in USDC" value={demoStage >= 2 ? formatUsd(DEMO.agreedUsdc) : '—'} />
-      <Line label="Set aside" value={demoStage >= 3 ? formatUsd(DEMO.newReserve) : '—'} />
-      <Line label="Left to spend" value={demoStage >= 3 ? formatUsd(DEMO.remaining) : '—'} tone={colors.accent} />
-      <Small>Demo only. Nothing was signed or sent.</Small>
-      <Button secondary icon="refresh" title="Restart demo" onPress={() => update({ demoStage: 0, tab: 'home' })} />
-    </>
-  )
-}
-
 export function ActivityScreen() {
-  const { state } = useAppStore()
-  const live = isLive(state)
   return (
     <>
       <ScreenTitle title="History" subtitle="Every confirmed step, with a link to check it on Solana." />
       <Card>
-        <Label>{live ? 'This payday' : 'Demo payday'}</Label>
-        {live ? <LiveReceipts /> : <DemoReceipt />}
+        <Label>This payday</Label>
+        <LiveReceipts />
       </Card>
     </>
   )

@@ -16,17 +16,17 @@ export function usePaydayActions() {
 
   return {
     startRadar: () =>
-      run('Starting Payday Radar…', async () => {
+      run('Starting to watch…', async () => {
         if (!owner || !sender || !quote || state.payment)
-          throw new Error('Connect your wallet, assess the offer and enter the expected payer.')
+          throw new Error('Check the offer and enter who is paying you first.')
         new PublicKey(owner)
         new PublicKey(sender)
-        if (owner === sender) throw new Error('Payer and recipient must differ.')
+        if (owner === sender) throw new Error('The payer and you must be different wallets.')
         void requestNotificationPermission()
         update({
           radar: null,
           sig: '',
-          radarStatus: 'Looking for finalized transfers…',
+          radarStatus: 'Watching for the payment…',
           watch: {
             owner,
             sender,
@@ -37,22 +37,22 @@ export function usePaydayActions() {
         })
       }),
 
-    stopRadar: () => update({ watch: null, radar: null, radarStatus: 'Watch stopped.' }),
+    stopRadar: () => update({ watch: null, radar: null, radarStatus: 'Stopped watching.' }),
 
     /** The recipient signs a claim bound to a device-held secret, so the payment counts once, for this journey. */
     verifyPayment: () =>
-      run('Checking finalized payment…', async () => {
-        if (!owner || !quote) throw new Error('Connect wallet and assess the offer first.')
+      run('Confirming the payment…', async () => {
+        if (!owner || !quote) throw new Error('Check the offer first.')
         const signature = state.sig.trim()
         if (state.history.some((h) => h.signature === signature))
-          throw new Error('This payment is already in your local archive.')
+          throw new Error("You've already recorded this payment.")
         const claim = await getOrCreateClaimSecret(owner, mint, signature)
         const terms = { signature, owner, sender, mint, amount: quote.amount, claim }
         const authorization = await signText(owner, SignedMessage.paymentClaim(terms))
         const payment = await paywiseApi.verifyPayment({ ...terms, authorization })
         hapticSuccess()
         await commit({ payment, watch: null, radar: null })
-        await notify('Income verified', 'A finalized Solana payment is ready to review.')
+        await notify('Payment confirmed', 'A finalized Solana payment is ready to review.')
         update({ tab: 'reserve' })
       }),
   }

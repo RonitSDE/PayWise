@@ -1,7 +1,8 @@
 /** Small presentational building blocks. No state, no side effects beyond the callbacks they receive. */
 import React from 'react'
 import { Linking, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
-import { alpha, colors, layout, text } from '../theme/theme'
+import { Ionicons } from '@expo/vector-icons'
+import { alpha, colors, layout, radius, text } from '../theme/theme'
 
 export function Label({ children }: React.PropsWithChildren) {
   return <Text style={text.label}>{children}</Text>
@@ -15,28 +16,21 @@ export function Small({ children, style }: React.PropsWithChildren<{ style?: Sty
   return <Text style={[text.small, style]}>{children}</Text>
 }
 
-/** Kicker line, large headline with an accented ending, and an optional subtitle. */
-export function ScreenTitle({
-  kicker,
-  title,
-  accent,
-  subtitle,
-}: {
-  kicker: string
-  title: string
-  accent: string
-  subtitle?: string
-}) {
+/** Screen headline with an optional one-line explanation. */
+export function ScreenTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <>
-      <Text style={text.kicker}>{kicker}</Text>
-      <Text style={text.hero}>
-        {title}
-        <Text style={{ color: colors.accent }}>{accent}</Text>
-      </Text>
-      {subtitle ? <Text style={text.body}>{subtitle}</Text> : null}
-    </>
+    <View style={{ gap: 6 }}>
+      <Text style={text.title}>{title}</Text>
+      {subtitle ? <Text style={[text.body, { color: colors.muted }]}>{subtitle}</Text> : null}
+    </View>
   )
+}
+
+/** Icon name from Ionicons (bundled with Expo). */
+export type IconName = React.ComponentProps<typeof Ionicons>['name']
+
+export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
+  return <Ionicons name={name} size={size} color={color} />
 }
 
 interface ButtonProps {
@@ -44,9 +38,10 @@ interface ButtonProps {
   onPress: () => void
   secondary?: boolean
   disabled?: boolean
+  icon?: IconName
 }
 
-export function Button({ title, onPress, secondary = false, disabled = false }: ButtonProps) {
+export function Button({ title, onPress, secondary = false, disabled = false, icon }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -60,6 +55,7 @@ export function Button({ title, onPress, secondary = false, disabled = false }: 
         pressed && styles.pressed,
       ]}
     >
+      {icon && <Ionicons name={icon} size={18} color={secondary ? colors.ink : colors.onAccent} />}
       <Text style={[styles.buttonText, secondary && { color: colors.ink }]}>{title}</Text>
     </Pressable>
   )
@@ -145,18 +141,18 @@ export function Bullets({ items, color = colors.warning }: { items: string[]; co
     <>
       {items.map((item) => (
         <Text key={item} style={{ color, fontSize: 13 }}>
-          • {item}
+          {'\u2022'} {item}
         </Text>
       ))}
     </>
   )
 }
 
-/** Brand square with the "P" mark. */
+/** Brand square: the shield-check mark from the app icon. */
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <View style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.29 }]}>
-      <Text style={{ fontSize: size * 0.55, fontWeight: '900', color: colors.brandMark }}>P</Text>
+    <View style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.28 }]}>
+      <Ionicons name="shield-checkmark" size={size * 0.58} color={colors.brandMark} />
     </View>
   )
 }
@@ -165,7 +161,7 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 export function CoinGeckoAttribution() {
   return (
     <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.coingecko.com/en/api/')}>
-      <Text style={text.link}>Powered by CoinGecko API ↗</Text>
+      <Text style={text.link}>Powered by CoinGecko API</Text>
     </Pressable>
   )
 }
@@ -181,52 +177,51 @@ export function ExternalLink({ label, url }: { label: string; url: string }) {
 const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.ink,
-    borderRadius: 14,
-    minHeight: 51,
+    borderRadius: radius.control,
+    minHeight: 52,
+    flexDirection: 'row',
+    gap: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
-  disabled: { opacity: 0.4 },
+  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  disabled: { opacity: 0.38 },
   pressed: { opacity: 0.78 },
-  buttonText: { fontSize: 14, fontWeight: '800', color: colors.onAccent, textAlign: 'center' },
+  buttonText: { fontSize: 15, fontWeight: '700', color: colors.onAccent, textAlign: 'center' },
   input: {
     minHeight: 48,
     borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 12,
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     backgroundColor: colors.bg,
     color: colors.ink,
-    fontSize: 14,
+    fontSize: 16,
   },
-  chip: { borderWidth: 1, borderRadius: 30, paddingVertical: 5, paddingHorizontal: 9 },
-  chipText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  chip: { borderWidth: 1, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10 },
+  chipText: { fontSize: 12, fontWeight: '700' },
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 22,
-    padding: 17,
+    borderRadius: radius.card,
+    padding: 18,
     gap: 14,
-    shadowColor: colors.ink,
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
   },
   pill: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 30,
+    borderRadius: radius.pill,
     paddingVertical: 9,
-    paddingHorizontal: 14,
-    minHeight: 40,
+    paddingHorizontal: 16,
+    minHeight: 42,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
   },
   pillActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  pillText: { color: colors.ink, fontWeight: '800', fontSize: 13 },
+  pillText: { color: colors.ink, fontWeight: '600', fontSize: 14 },
   brandMark: { backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
 })

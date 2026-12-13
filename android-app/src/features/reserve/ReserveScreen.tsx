@@ -2,14 +2,13 @@
 import React from 'react'
 import { Text } from 'react-native'
 import { Stepper } from '../../components/Stepper'
-import { Button, Card, Field, Label, Line, ScreenTitle, Small } from '../../components/ui'
-import { DEMO, demoBills, demoPlan } from '../../domain/demo'
+import { Button, Card, Field, Line, ScreenTitle, Small } from '../../components/ui'
 import { formatUsd } from '../../domain/format'
 import type { Plan } from '../../domain/types'
 import { useOfferActions } from '../../hooks/useOfferActions'
 import { useReserveActions } from '../../hooks/useReserveActions'
 import { useAppStore } from '../../state/AppStore'
-import { isLive, isReserveProven, isUsdcOffer, journeySteps } from '../../state/selectors'
+import { isReserveProven, isUsdcOffer, journeySteps } from '../../state/selectors'
 import { colors, text } from '../../theme/theme'
 
 /** One line per bill: what the plan would hold for it. */
@@ -27,27 +26,6 @@ function PlanRows({ plan, nameOf, suffix }: { plan: Plan; nameOf: (id: string) =
   )
 }
 
-function DemoReserveCard() {
-  const { state, update } = useAppStore()
-  const bills = demoBills()
-  const plan = demoPlan(bills)
-  return (
-    <Card>
-      <Label>SIMULATED USDC COUNTEROFFER</Label>
-      <Text style={text.big}>{formatUsd(DEMO.agreedUsdc)}</Text>
-      <Line label="Existing reserve" value={formatUsd(DEMO.existingReserve)} />
-      <Line label="New reserve allocation" value={formatUsd(plan.allocation)} tone={colors.accent} />
-      <Line label="Remaining after allocation" value={formatUsd(plan.remaining)} />
-      <PlanRows plan={plan} nameOf={(id) => bills.find((b) => b.id === id)?.name ?? id} suffix="reserved" />
-      <Button
-        title="Simulate reserve settlement →"
-        disabled={state.demoStage < 2}
-        onPress={() => update({ demoStage: 3, tab: 'activity' })}
-      />
-    </Card>
-  )
-}
-
 function ConversionCard() {
   const { state, update } = useAppStore()
   const reserve = useReserveActions()
@@ -56,30 +34,33 @@ function ConversionCard() {
   const { payment, swap, quote } = state
 
   let content: React.ReactNode
-  if (!payment) content = <Text style={text.body}>Verify a real incoming payment in Offer first.</Text>
+  if (!payment) content = <Text style={text.body}>Confirm a payment in Check offer first.</Text>
   else if (isUsdcOffer(state))
-    content = <Text style={text.success}>✓ USDC payment verified. No conversion necessary.</Text>
-  else if (swap) content = <Text style={text.success}>✓ Finalized conversion: {formatUsd(swap.amount)}</Text>
+    content = <Text style={text.success}>✓ You were paid in USDC, so there's nothing to convert.</Text>
+  else if (swap) content = <Text style={text.success}>✓ Converted to {formatUsd(swap.amount)} USDC</Text>
   else if (state.orderId)
     content = (
       <>
-        <Text style={text.body}>An order is recorded. Do not create another order while it may settle.</Text>
+        <Text style={text.body}>
+          A conversion is already in progress. Wait for it to finish before starting another.
+        </Text>
         <Field
-          label="Swap signature (optional recovery)"
+          label="Transaction ID (if you have it)"
           value={state.swapSig}
           onChangeText={(swapSig) => update({ swapSig })}
         />
-        <Button title="Check swap finality" disabled={busy} onPress={reserve.verifySwap} />
+        <Button title="Check if it finished" disabled={busy} onPress={reserve.verifySwap} />
       </>
     )
   else
     content = (
       <>
-        <Text style={text.body}>Reassess the verified payment if the quote has expired.</Text>
-        <Button secondary title="Refresh quote" disabled={busy} onPress={assess} />
-        {quote && <Line label="Minimum proceeds" value={formatUsd(quote.assessment.minimum)} />}
+        <Text style={text.body}>Prices move, so refresh first if it's been a few minutes.</Text>
+        <Button secondary icon="refresh" title="Refresh price" disabled={busy} onPress={assess} />
+        {quote && <Line label="You'll get at least" value={formatUsd(quote.assessment.minimum)} />}
         <Button
-          title="Review & sign conversion"
+          icon="swap-horizontal"
+          title="Convert to USDC"
           disabled={!quote?.assessment.allowed || busy}
           onPress={reserve.executeSwap}
         />
@@ -88,7 +69,7 @@ function ConversionCard() {
 
   return (
     <Card>
-      <Label>CONVERSION · USER APPROVAL</Label>
+      <Text style={text.sectionTitle}>Convert to USDC</Text>
       {content}
     </Card>
   )
@@ -106,35 +87,38 @@ function ReserveWalletCard() {
   return (
     <Card>
       <Field
-        label="Your separate reserve wallet address"
+        label="Savings wallet address"
         value={state.reserve}
         onChangeText={(reserve) => update({ reserve, plan: null, reserveBalance: undefined, reserveProof: null })}
         editable={!reservePending && !receipt && !busy}
       />
-      <Small>Prove control by signing a message with the destination wallet. Funds are not locked by PAYWISE.</Small>
+      <Small>A separate wallet you own, just for bill money. PayWise never locks or holds it.</Small>
       {!receipt && !reservePending && (
         <Button
           secondary
-          title={proofForThisWallet ? 'Reserve wallet proven · refresh proof' : 'Prove reserve wallet ownership'}
+          icon={proofForThisWallet ? 'checkmark-circle' : 'key-outline'}
+          title={proofForThisWallet ? 'Savings wallet confirmed' : 'Confirm you own this wallet'}
           disabled={!state.owner || !state.reserve || busy}
           onPress={actions.proveReserve}
         />
       )}
       <Button
         secondary
-        title="Refresh deadline-based plan"
+        icon="calendar-outline"
+        title="Plan by due date"
         disabled={!payment || busy || reservePending || !!receipt || (!isUsdcOffer(state) && !state.swap)}
         onPress={actions.refreshPlan}
       />
       {plan && (
         <>
-          <Line label="Verified existing reserve" value={formatUsd(state.reserveBalance)} />
-          <Line label="New reserve allocation" value={formatUsd(plan.allocation)} tone={colors.accent} />
-          <Line label="Remaining after allocation" value={formatUsd(plan.remaining)} />
-          <Line label="Still unfunded" value={formatUsd(plan.unfunded)} tone={colors.warning} />
-          <PlanRows plan={plan} nameOf={(id) => state.bills.find((b) => b.id === id)?.name ?? id} suffix="projected" />
+          <Line label="Already set aside" value={formatUsd(state.reserveBalance)} />
+          <Line label="Set aside now" value={formatUsd(plan.allocation)} tone={colors.accent} />
+          <Line label="Left to spend" value={formatUsd(plan.remaining)} />
+          <Line label="Still not covered" value={formatUsd(plan.unfunded)} tone={colors.warning} />
+          <PlanRows plan={plan} nameOf={(id) => state.bills.find((b) => b.id === id)?.name ?? id} suffix="planned" />
           <Button
-            title="Review & sign reserve transfer"
+            icon="arrow-down-circle-outline"
+            title="Move to savings wallet"
             disabled={busy || reservePending || !!receipt || plan.allocation === '0' || !proven}
             onPress={actions.fundReserve}
           />
@@ -143,45 +127,33 @@ function ReserveWalletCard() {
       {reservePending && (
         <>
           <Text style={text.body}>
-            Transfer pending or outcome unknown. Verify the signature from your wallet; do not resend blindly.
+            We're not sure the transfer went through yet. Check it with the transaction ID from your wallet before
+            trying again.
           </Text>
           <Field
-            label="Reserve transaction signature"
+            label="Transaction ID"
             value={state.reserveSig}
             onChangeText={(reserveSig) => update({ reserveSig })}
           />
-          <Button
-            title="Verify reserve finality"
-            disabled={!state.reserveSig || busy}
-            onPress={actions.verifyReserveFunding}
-          />
+          <Button title="Check transfer" disabled={!state.reserveSig || busy} onPress={actions.verifyReserveFunding} />
         </>
       )}
-      {receipt && <Text style={text.success}>✓ Reserve transfer finalized</Text>}
+      {receipt && <Text style={text.success}>✓ Moved to your savings wallet</Text>}
     </Card>
   )
 }
 
 export function ReserveScreen() {
   const { state } = useAppStore()
-  const live = isLive(state)
   return (
     <>
       <ScreenTitle
-        kicker="02 / RESERVE"
-        title="Cover what "
-        accent="matters."
-        subtitle="Allocate confirmed funds to upcoming obligations in deadline order."
+        title="Set aside for bills"
+        subtitle="Convert your pay to USDC, then save for bills in due-date order."
       />
-      {live && <Stepper steps={journeySteps(state)} />}
-      {live ? (
-        <>
-          <ConversionCard />
-          <ReserveWalletCard />
-        </>
-      ) : (
-        <DemoReserveCard />
-      )}
+      <Stepper steps={journeySteps(state)} />
+      <ConversionCard />
+      <ReserveWalletCard />
     </>
   )
 }

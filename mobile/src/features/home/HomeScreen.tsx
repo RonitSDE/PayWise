@@ -7,12 +7,11 @@ import { hasWidget } from '../../hooks/useAppLifecycle'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { isSeekerDevice } from '../../services/wallet/seekerConnect'
 import { useAppStore } from '../../state/AppStore'
-import { coverage, isLive, isLocked, isSeekerProofFresh, remainingPayday } from '../../state/selectors'
+import { coverage, isLocked, isSeekerProofFresh, remainingPayday } from '../../state/selectors'
 import { colors, layout, text } from '../../theme/theme'
 
 function CoverageCard() {
   const { state, update } = useAppStore()
-  const live = isLive(state)
   const { covered, total, percent } = coverage(state)
   return (
     <Card style={{ backgroundColor: colors.soft, borderColor: colors.soft }}>
@@ -32,7 +31,7 @@ function CoverageCard() {
       </View>
       <Small>This is USDC you've moved to a savings wallet. It doesn't pay the bills for you.</Small>
       <Button
-        title={live ? 'Check a payment offer' : 'Start the demo'}
+        title="Check a payment offer"
         icon="arrow-forward"
         onPress={() => update({ tab: 'offer' })}
       />
@@ -150,9 +149,8 @@ function RadarCard() {
 
 function BillsCard() {
   const { state, update } = useAppStore()
-  const live = isLive(state)
   const { bills } = coverage(state)
-  const editable = live && !isLocked(state)
+  const editable = !isLocked(state)
   return (
     <>
       <Heading>Upcoming bills</Heading>
@@ -186,31 +184,27 @@ function BillsCard() {
             )}
           </View>
         ))}
-        {live && (
-          <Button
-            secondary
-            icon="add"
-            title="Add a bill"
-            disabled={isLocked(state) || !!state.loading || !!state.watch}
-            onPress={() => update({ billFormOpen: true })}
-          />
-        )}
+        <Button
+          secondary
+          icon="add"
+          title="Add a bill"
+          disabled={isLocked(state) || !!state.loading || !!state.watch}
+          onPress={() => update({ billFormOpen: true })}
+        />
       </Card>
     </>
   )
 }
 
 export function HomeScreen({ now }: { now: number }) {
-  const { state } = useAppStore()
-  const live = isLive(state)
   return (
     <>
       <ScreenTitle title="Your payday" subtitle="Know what you'll earn, set aside what you need, keep the rest." />
       <CoverageCard />
-      {live && <RemainingCard />}
-      {live && <RadarCard />}
+      <RemainingCard />
+      <RadarCard />
       <BillsCard />
-      {live && <WalletCard now={now} />}
+      <WalletCard now={now} />
     </>
   )
 }

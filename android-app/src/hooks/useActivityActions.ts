@@ -17,15 +17,15 @@ export function useActivityActions() {
 
   return {
     shareReceipts: () =>
-      run('Preparing receipt…', async () => {
-        if (!payment) throw new Error('Verify a payment first.')
+      run('Getting your receipt ready…', async () => {
+        if (!payment) throw new Error('Confirm a payment first.')
         await Share.share({ message: receiptsText(completedReceipts()) })
       }),
 
     archive: () =>
-      run('Archiving payment journey…', async () => {
+      run('Saving this payday…', async () => {
         if (!payment || state.reservePending || (state.orderId && !swap))
-          throw new Error('Resolve pending transactions before archiving.')
+          throw new Error('Wait for pending transactions to finish first.')
         const archived: ArchivedReceipt[] = completedReceipts().map(([title, r]) => ({
           title,
           signature: r.signature,

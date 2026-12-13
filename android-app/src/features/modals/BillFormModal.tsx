@@ -12,9 +12,9 @@ const MAX_NAME_LENGTH = 60
 
 function buildBill(name: string, amount: string, due: string, existing: Bill[]): Bill {
   const trimmed = name.trim()
-  if (!trimmed || trimmed.length > MAX_NAME_LENGTH) throw new Error('Enter an obligation name.')
-  if (!isCalendarDate(due)) throw new Error('Use a valid YYYY-MM-DD date.')
-  if (existing.length >= MAX_BILLS) throw new Error(`Maximum ${MAX_BILLS} obligations.`)
+  if (!trimmed || trimmed.length > MAX_NAME_LENGTH) throw new Error('Give the bill a name.')
+  if (!isCalendarDate(due)) throw new Error('Enter the date as YYYY-MM-DD, for example 2026-12-31.')
+  if (existing.length >= MAX_BILLS) throw new Error(`You can add up to ${MAX_BILLS} bills.`)
   return { id: Date.now().toString(), name: trimmed, amount: parseUsdToMicros(amount), due }
 }
 
@@ -32,7 +32,7 @@ export function BillFormModal() {
       setName('')
       setAmount('')
     } catch (error) {
-      Alert.alert('Check obligation', (error as Error).message)
+      Alert.alert('Check the bill', (error as Error).message)
     }
   }
 
@@ -40,11 +40,11 @@ export function BillFormModal() {
     <Modal visible={state.billFormOpen} transparent animationType="slide" onRequestClose={close}>
       <View style={styles.scrim}>
         <Card>
-          <Text style={text.sectionTitle}>Add obligation</Text>
-          <Field label="Name" value={name} onChangeText={setName} />
+          <Text style={text.sectionTitle}>Add a bill</Text>
+          <Field label="Name" value={name} onChangeText={setName} placeholder="Rent, phone, internet…" />
           <Field label="Amount (USD)" value={amount} onChangeText={setAmount} numeric />
           <Field label="Due date (YYYY-MM-DD)" value={due} onChangeText={setDue} />
-          <Button title="Add obligation" onPress={submit} />
+          <Button title="Add bill" onPress={submit} />
           <Button secondary title="Cancel" onPress={close} />
         </Card>
       </View>

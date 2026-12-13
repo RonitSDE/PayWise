@@ -1,12 +1,13 @@
 /** Camera QR scanner for PAYWISE offer codes. Asks for camera permission when opened. */
 import React, { useEffect, useRef } from 'react'
-import { Alert, Modal, SafeAreaView, Text, View } from 'react-native'
+import { Alert, Modal, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { Button } from '../../components/ui'
 import { parseOfferQr } from '../../domain/offerQr'
 import { CLEARED_ASSESSMENT } from '../../state/appState'
 import { useAppStore } from '../../state/AppStore'
-import { layout, text } from '../../theme/theme'
+import { colors, layout, text } from '../../theme/theme'
 
 export function ScannerModal() {
   const { state, update } = useAppStore()
@@ -22,7 +23,7 @@ export function ScannerModal() {
     if (permission?.granted) return
     requestPermission().then((result) => {
       if (!result.granted) {
-        update({ scannerOpen: false, notice: 'Camera permission is needed to scan an offer QR.' })
+        update({ scannerOpen: false, notice: 'Allow camera access to scan a QR code.' })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opening
@@ -36,7 +37,7 @@ export function ScannerModal() {
       update({ ...offer, ...CLEARED_ASSESSMENT, customMint: false, scannerOpen: false, tab: 'offer' })
     } catch (error) {
       close()
-      Alert.alert('QR not recognised', (error as Error).message)
+      Alert.alert("That QR code didn't work", (error as Error).message)
     }
   }
 
@@ -44,8 +45,10 @@ export function ScannerModal() {
     <Modal visible={open} animationType="slide" onRequestClose={close}>
       <SafeAreaView style={layout.safe}>
         <View style={layout.content}>
-          <Text style={text.hero}>Scan offer</Text>
-          <Text style={text.body}>Point at a PAYWISE offer QR.</Text>
+          <Text style={text.title}>Scan a payment offer</Text>
+          <Text style={[text.body, { color: colors.muted }]}>
+            Point your camera at the QR code from the person paying you.
+          </Text>
           <View style={{ height: 340, borderRadius: 22, overflow: 'hidden' }}>
             {open && permission?.granted && (
               <CameraView

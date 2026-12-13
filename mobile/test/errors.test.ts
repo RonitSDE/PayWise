@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { friendlyError } from '../src/services/errors.ts'
 
-test('a build with no backend points the user to the demo instead of showing a config error', () => {
-  assert.match(friendlyError({ code: 'backend-not-configured', message: 'x' }), /Try a demo/)
+test('a build with no backend asks the user to update instead of showing a config error', () => {
+  assert.match(friendlyError({ code: 'backend-not-configured', message: 'x' }), /update PayWise/)
 })
 
 test('a server that answers with HTML or is asleep reads as unavailable, not as a crash', () => {

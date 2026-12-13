@@ -9,7 +9,7 @@ const BY_CODE: Record<string, string> = {
   'association-failed': "Couldn't reach your wallet. Open the wallet app once, then try again.",
   'session-closed': 'The wallet session ended. If you approved a transaction, check its status before trying again.',
   'backend-not-configured':
-    "Live prices aren't available in this version of the app yet. Disconnect on Home and choose “Try a demo” to explore.",
+    "Live prices aren't available in this version of the app yet. Please update PayWise.",
   'backend-unavailable': "PayWise isn't responding right now. Try again in a minute.",
   'not-configured': 'This build does not include Seeker Connect. Use "Use another wallet".',
 }

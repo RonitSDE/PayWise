@@ -1,6 +1,6 @@
 /**
  * Root component: store provider, app-wide effects and the gate.
- * Live mode shows nothing but the connect screen until a wallet is connected; demo mode is the only way in without one.
+ * Shows nothing but the connect screen until a wallet is connected.
  */
 import React, { useEffect, useRef } from 'react'
 import {
@@ -24,9 +24,8 @@ import { useAppLifecycle, useClock, usePaydayRadar, useWidgetSync } from '../hoo
 import { useReserveActions } from '../hooks/useReserveActions'
 import type { Tab } from '../state/appState'
 import { AppStoreProvider, useAppStore } from '../state/AppStore'
-import { isLive } from '../state/selectors'
 import { colors, layout } from '../theme/theme'
-import { BusyBar, DemoBanner, Header, Notices, TabBar } from './chrome'
+import { BusyBar, Header, Notices, TabBar } from './chrome'
 
 function ActiveTab({ tab, now }: { tab: Tab; now: number }) {
   switch (tab) {
@@ -61,7 +60,7 @@ function Shell() {
         <ActivityIndicator color={colors.accent} />
       </View>
     )
-  if (isLive(state) && !state.owner) return <WelcomeScreen />
+  if (!state.owner) return <WelcomeScreen />
 
   return (
     <View style={layout.safe}>
@@ -76,14 +75,13 @@ function Shell() {
             <RefreshControl
               refreshing={false}
               onRefresh={() => {
-                if (isLive(state) && state.payment && state.reserve) refreshPlan()
+                if (state.payment && state.reserve) refreshPlan()
               }}
               tintColor={colors.accent}
               colors={[colors.accent]}
             />
           }
         >
-          <DemoBanner />
           <Notices />
           <ActiveTab tab={state.tab} now={now} />
         </ScrollView>

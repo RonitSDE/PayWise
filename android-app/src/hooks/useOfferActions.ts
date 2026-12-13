@@ -20,7 +20,7 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
 
   return {
     assess: () =>
-      run('Checking live market evidence…', async () => {
+      run('Checking the real price…', async () => {
         update({ ...CLEARED_ASSESSMENT, acceptance: null })
         const assessed = await paywiseApi.assess(mint, quantity, policyOf(state))
         update({ quote: assessed })
@@ -31,12 +31,12 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
 
     /** The recipient signs the exact token, quantity and minimum USDC they accept. No funds move. */
     signTerms: () =>
-      run('Signing accepted terms…', async () => {
-        if (!owner || !quote) throw new Error('Connect wallet and assess the offer first.')
+      run('Waiting for your wallet…', async () => {
+        if (!owner || !quote) throw new Error('Check the offer first.')
         const payer = sender.trim() || UNKNOWN_PAYER
         if (payer !== UNKNOWN_PAYER) {
           new PublicKey(payer)
-          if (payer === owner) throw new Error('Payer and recipient must differ.')
+          if (payer === owner) throw new Error('The payer and you must be different wallets.')
         }
         const terms = { owner, payer, mint, amount: quote.amount, minimum: quote.assessment.minimum, at: Date.now() }
         const message = SignedMessage.offerAcceptance(terms)
@@ -52,14 +52,14 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
 
     shareTerms: () =>
       run('Opening share sheet…', async () => {
-        if (!state.acceptance) throw new Error('Sign the accepted terms first.')
+        if (!state.acceptance) throw new Error('Sign the terms first.')
         const seeker = isSeekerProofFresh(state, Date.now()) ? state.seekerProof : null
         await Share.share({ message: signedTermsText(state.acceptance, seeker) })
       }),
 
     /** Shares the verdict card as an image where possible, falling back to text. */
     shareVerdict: (q: Quote) =>
-      run('Preparing verdict card…', async () => {
+      run('Getting your result ready…', async () => {
         const message = verdictText(q)
         if (Platform.OS !== 'web' && verdictRef?.current) {
           try {
@@ -76,13 +76,13 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
       }),
 
     requestUsdc: (q: Quote) =>
-      run('Preparing counteroffer…', async () => {
+      run('Preparing your USDC request…', async () => {
         await Share.share({ message: usdcCounterofferText(q, owner) })
       }),
 
     sharePaymentRequest: () =>
       run('Opening share sheet…', async () => {
-        if (!owner || !quote) throw new Error('Connect wallet and assess first.')
+        if (!owner || !quote) throw new Error('Check the offer first.')
         await Share.share({ message: paymentRequestText(owner, quantity, mint, quote.market.symbol) })
       }),
   }

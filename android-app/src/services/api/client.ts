@@ -17,7 +17,7 @@ export class ApiError extends Error {
 
 /** POSTs JSON to the PAYWISE backend with a timeout. Every endpoint goes through here. */
 export async function post<T>(path: string, body: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
-  if (!isApiUrlAllowed(env.apiUrl)) throw new ApiError('Live mode needs a PAYWISE server.', 'backend-not-configured', 0)
+  if (!isApiUrlAllowed(env.apiUrl)) throw new ApiError('PayWise server not set up.', 'backend-not-configured', 0)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {

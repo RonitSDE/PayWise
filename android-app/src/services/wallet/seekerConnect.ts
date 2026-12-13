@@ -46,8 +46,8 @@ async function configure(): Promise<Sdk> {
   const seeker = requireSdk()
   if (configured) return seeker
   const uri = identityUri()
-  if (!uri) throw new Error('Set EXPO_PUBLIC_API_URL (https) before using Seeker Connect.')
-  await seeker.SeekerConnect.configure({ identity: { name: 'PAYWISE', uri } })
+  if (!uri) throw new Error("Seeker sign-in isn't set up in this version. Use “Use another wallet”.")
+  await seeker.SeekerConnect.configure({ identity: { name: 'PayWise', uri } })
   configured = true
   return seeker
 }
@@ -67,7 +67,7 @@ export async function connectWithSeeker(): Promise<string> {
   const seeker = await configure()
   const auth = await seeker.SeekerConnect.connect()
   const address = auth.accounts[0]?.address
-  if (!address) throw new Error('Seeker wallet returned no account.')
+  if (!address) throw new Error("Your Seeker wallet didn't share an account. Try again.")
   activeAddress = address
   return address
 }
@@ -93,7 +93,7 @@ async function assertAccount(address: string): Promise<Sdk> {
   const seeker = requireSdk()
   const auth = await seeker.SeekerConnect.restore()
   if (!auth || auth.accounts[0]?.address !== address)
-    throw new Error('Wallet account changed. Reconnect before signing.')
+    throw new Error('Your wallet account changed. Reconnect and try again.')
   return seeker
 }
 
@@ -101,13 +101,13 @@ export const seekerConnectSigner: WalletSigner = {
   async signTransaction(owner, tx) {
     const seeker = await assertAccount(owner)
     const [signed] = await seeker.SeekerConnect.signTransactions([tx.serialize()])
-    if (!signed) throw new Error('Wallet returned no signed transaction.')
+    if (!signed) throw new Error("Your wallet didn't sign. Try again.")
     return VersionedTransaction.deserialize(signed)
   },
   async signMessage(owner, payload) {
     const seeker = await assertAccount(owner)
     const [signed] = await seeker.SeekerConnect.signMessages([owner], [payload])
-    if (!signed) throw new Error('Wallet returned no signed message.')
+    if (!signed) throw new Error("Your wallet didn't sign. Try again.")
     return signed
   },
 }

@@ -32,9 +32,9 @@ export async function transferToReserve(
   amount: string,
   beforeSend: (signature: string) => Promise<void>,
 ): Promise<string> {
-  if (!isSeparateUserWallet(owner, reserve)) throw new Error('Choose a separate user-controlled wallet address.')
+  if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a different wallet that you own.')
   const micros = BigInt(amount)
-  if (micros <= 0n) throw new Error('No transfer needed.')
+  if (micros <= 0n) throw new Error('Nothing to move right now.')
 
   const sender = new PublicKey(owner)
   const destination = new PublicKey(reserve)
@@ -43,7 +43,7 @@ export async function transferToReserve(
   const destinationAta = getAssociatedTokenAddressSync(mint, destination)
 
   const balance = await connection.getTokenAccountBalance(sourceAta, 'confirmed')
-  if (BigInt(balance.value.amount) < micros) throw new Error('Insufficient USDC in your primary token account.')
+  if (BigInt(balance.value.amount) < micros) throw new Error('Not enough USDC in your main wallet.')
 
   const { blockhash } = await connection.getLatestBlockhash()
   const tx = new VersionedTransaction(
@@ -57,11 +57,12 @@ export async function transferToReserve(
     }).compileToV0Message(),
   )
   const simulation = await connection.simulateTransaction(tx, { sigVerify: false })
-  if (simulation.value.err) throw new Error('Reserve transfer simulation failed. Check SOL for network fees.')
+  if (simulation.value.err)
+    throw new Error('This transfer would fail. Make sure you have a little SOL for network fees.')
 
   const signed = await signTransactionExactly(owner, tx, 'Wallet changed reserve transaction.')
   const first = signed.signatures[0]
-  if (!first?.some((b) => b !== 0)) throw new Error('Wallet did not sign reserve transfer.')
+  if (!first?.some((b) => b !== 0)) throw new Error("Your wallet didn't sign the transfer.")
   const signature = encodeBase58(first)
 
   await beforeSend(signature)

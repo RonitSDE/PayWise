@@ -1,13 +1,13 @@
-/** App chrome: header, demo banner, notices, busy bar and bottom tab bar. All of it respects the device safe area. */
+/** App chrome: header, notices, busy bar and bottom tab bar. All of it respects the device safe area. */
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BrandMark, Icon, type IconName, Small } from '../components/ui'
+import { BrandMark, Icon, type IconName } from '../components/ui'
 import { shorten } from '../domain/format'
 import { isSeekerDevice } from '../services/wallet/seekerConnect'
 import type { Tab } from '../state/appState'
 import { useAppStore } from '../state/AppStore'
-import { isLive, isSeekerProofFresh } from '../state/selectors'
+import { isSeekerProofFresh } from '../state/selectors'
 import { alpha, colors, radius, text } from '../theme/theme'
 
 /** Device badge only (Platform.constants.Model === 'Seeker' is spoofable; it never gates a feature). */
@@ -16,7 +16,6 @@ const IS_SEEKER_DEVICE = isSeekerDevice()
 export function Header({ now }: { now: number }) {
   const { state } = useAppStore()
   const insets = useSafeAreaInsets()
-  const live = isLive(state)
   const seekerVerified = isSeekerProofFresh(state, now) && !!state.seekerProof?.verified
 
   return (
@@ -31,40 +30,11 @@ export function Header({ now }: { now: number }) {
             <Text style={[styles.pillText, { color: colors.accent }]}>{seekerVerified ? 'Seeker ✓' : 'Seeker'}</Text>
           </View>
         )}
-        {live ? (
-          <View style={styles.pill}>
-            <View style={styles.dot} />
-            <Text style={styles.pillText}>{shorten(state.owner)}</Text>
-          </View>
-        ) : (
-          <View style={[styles.pill, { borderColor: colors.warningBorder, backgroundColor: colors.warningSurface }]}>
-            <Text style={[styles.pillText, { color: colors.warning }]}>Demo</Text>
-          </View>
-        )}
+        <View style={styles.pill}>
+          <View style={styles.dot} />
+          <Text style={styles.pillText}>{shorten(state.owner)}</Text>
+        </View>
       </View>
-    </View>
-  )
-}
-
-/** Shown on every screen in demo mode, with the way back to the real app. */
-export function DemoBanner() {
-  const { state, update } = useAppStore()
-  if (isLive(state)) return null
-  return (
-    <View style={styles.banner}>
-      <Icon name="flask-outline" size={20} color={colors.warning} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.warning, fontWeight: '700' }}>You're in demo mode</Text>
-        <Small>Sample numbers only. No wallet, no real money.</Small>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        hitSlop={8}
-        onPress={() => update({ notice: '', mode: 'live', tab: 'home', demoStage: 0 })}
-        style={styles.bannerButton}
-      >
-        <Text style={{ color: colors.warning, fontWeight: '700' }}>Exit</Text>
-      </Pressable>
     </View>
   )
 }
@@ -165,13 +135,6 @@ const styles = StyleSheet.create({
     borderColor: colors.warningBorder,
     padding: 12,
     backgroundColor: colors.warningSurface,
-  },
-  bannerButton: {
-    borderWidth: 1,
-    borderColor: colors.warningBorder,
-    borderRadius: radius.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
   },
   busy: {
     flexDirection: 'row',

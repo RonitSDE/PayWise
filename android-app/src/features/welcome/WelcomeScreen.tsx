@@ -1,73 +1,114 @@
-/** First-run screen. The primary path needs no wallet: check an offer straight away. */
+/** The only screen before a wallet is connected. Nothing else in the app is reachable until then. */
 import React from 'react'
-import { Pressable, SafeAreaView, ScrollView, StatusBar, Text, View } from 'react-native'
-import { BrandMark, Button, Small } from '../../components/ui'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BrandMark, Button, Icon, type IconName, Small } from '../../components/ui'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { journeyStore } from '../../services/storage/journeyStore'
-import type { Mode, Tab } from '../../state/appState'
+import { SeekerConnectButton } from '../../services/wallet/seekerConnect'
 import { useAppStore } from '../../state/AppStore'
-import { colors, layout, text } from '../../theme/theme'
+import { colors, layout, radius, text } from '../../theme/theme'
 
-const STEPS = [
-  ['1', 'Check an offer', 'See the real haircut before you accept'],
-  ['2', 'Sign the terms', 'Your wallet signs what you agreed to'],
-  ['3', 'Get paid & reserve', 'Verify the transfer, convert, cover your bills'],
-] as const
+const POINTS: { icon: IconName; title: string; detail: string }[] = [
+  {
+    icon: 'pricetag-outline',
+    title: 'See the real value',
+    detail: 'What a token payment is worth if you sell it today.',
+  },
+  {
+    icon: 'shield-checkmark-outline',
+    title: 'Agree on fair terms',
+    detail: 'Sign the deal with your wallet before you start.',
+  },
+  { icon: 'wallet-outline', title: 'Cover your bills', detail: 'Turn pay into USDC and set some aside for bills.' },
+]
 
 export function WelcomeScreen() {
-  const { update } = useAppStore()
-  const { connect } = useWalletActions()
+  const { state } = useAppStore()
+  const wallet = useWalletActions()
+  const insets = useSafeAreaInsets()
+  const busy = !!state.loading
+  const SeekerButton = state.seekerReady ? SeekerConnectButton : null
 
-  const finish = (mode: Mode, tab?: Tab) => {
-    journeyStore.markOnboarded().catch(() => {})
-    update({ onboarded: true, mode, tab: tab ?? (mode === 'live' ? 'home' : 'offer') })
-  }
+  const markSeen = () => journeyStore.markOnboarded().catch(() => {})
 
   return (
-    <SafeAreaView style={layout.safe}>
-      <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={[layout.content, { flexGrow: 1, justifyContent: 'center', gap: 22 }]}>
-        <BrandMark size={56} />
-        <Text style={text.hero}>
-          Paid in tokens?{'\n'}
-          <Text style={{ color: colors.accent }}>Know what it's really worth.</Text>
-        </Text>
-        <Text style={text.body}>
-          A token's price isn't what you can sell it for. PAYWISE checks CoinGecko market data against a real Jupiter
-          quote before you accept.
-        </Text>
-        <Small>For freelancers, contributors and grant recipients paid in Solana tokens.</Small>
-        <View style={{ gap: 10 }}>
-          {STEPS.map(([n, title, detail]) => (
-            <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+    <View style={layout.safe}>
+      <ScrollView
+        contentContainerStyle={[
+          layout.content,
+          {
+            flexGrow: 1,
+            justifyContent: 'center',
+            gap: 28,
+            paddingTop: insets.top + 24,
+            paddingBottom: insets.bottom + 24,
+          },
+        ]}
+      >
+        <View style={{ gap: 16 }}>
+          <BrandMark size={56} />
+          <Text style={text.hero}>Get paid in crypto without guessing what it's worth.</Text>
+          <Text style={[text.body, { color: colors.muted }]}>
+            PayWise checks the real selling price of a Solana token payment, so you know what you'll actually take home.
+          </Text>
+        </View>
+
+        <View style={styles.points}>
+          {POINTS.map((point) => (
+            <View key={point.title} style={styles.point}>
               <View style={layout.square}>
-                <Text style={{ color: colors.accent, fontWeight: '900' }}>{n}</Text>
+                <Icon name={point.icon} size={20} color={colors.accent} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[text.value, { textAlign: 'left' }]}>{title}</Text>
-                <Small>{detail}</Small>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={text.heading}>{point.title}</Text>
+                <Small>{point.detail}</Small>
               </View>
             </View>
           ))}
         </View>
-        <Button title="Check an offer · no wallet needed →" onPress={() => finish('live', 'offer')} />
-        <Button
-          secondary
-          title="Connect my wallet"
-          onPress={() => {
-            finish('live')
-            connect()
-          }}
-        />
-        <Pressable accessibilityRole="button" onPress={() => finish('demo')}>
-          <Small style={{ textAlign: 'center', fontWeight: '700', color: colors.ink }}>
-            Or explore a demo with no real funds
+
+        <View style={{ gap: 12 }}>
+          {SeekerButton && (
+            <SeekerButton
+              style={{ height: 56, width: '100%' }}
+              enabled={!busy}
+              theme="light"
+              onPress={() => {
+                markSeen()
+                wallet.connectSeeker()
+              }}
+            />
+          )}
+          <Button
+            icon="link-outline"
+            secondary={!!SeekerButton}
+            title={busy ? 'Connecting…' : SeekerButton ? 'Use another wallet' : 'Connect wallet'}
+            disabled={busy}
+            onPress={() => {
+              markSeen()
+              wallet.connect()
+            }}
+          />
+          {state.notice !== '' && <Text style={[text.warning, { textAlign: 'center' }]}>{state.notice}</Text>}
+          <Small style={{ textAlign: 'center' }}>
+            Works with Phantom, Solflare and other Solana wallets. PayWise never holds your money or keys.
           </Small>
-        </Pressable>
-        <Small style={{ textAlign: 'center' }}>
-          Works with any Mobile Wallet Adapter wallet · mainnet · nothing moves without your approval
-        </Small>
+        </View>
+
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  points: {
+    gap: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 18,
+  },
+  point: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+})

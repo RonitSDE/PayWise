@@ -1,6 +1,5 @@
 /** Derived values. Pure functions of state, so screens never re-implement business rules. */
 import { MIN_LIQUIDITY_USD } from '../config/tokens'
-import { DEMO, demoBills } from '../domain/demo'
 import { bigMin } from '../domain/format'
 import { USDC_MINT } from '../shared/constants'
 import type { Step } from '../components/Stepper'
@@ -8,8 +7,6 @@ import type { Policy } from '../services/api/paywiseApi'
 import type { AppState } from './appState'
 
 export const SEEKER_PROOF_TTL_MS = 10 * 60 * 1000
-
-export const isLive = (s: AppState) => s.mode === 'live'
 
 /** A journey step is in flight: offer inputs and bills must not change under it. */
 export const isLocked = (s: AppState) => !!s.payment || !!s.orderId || s.reservePending || !!s.receipt
@@ -50,13 +47,9 @@ export const isReserveProven = (s: AppState, now = Date.now()) =>
 
 /** How much of the recorded bills the reserve already covers. `covered` is null until the reserve is checked. */
 export function coverage(s: AppState) {
-  const bills = isLive(s) ? s.bills : demoBills()
+  const bills = s.bills
   const total = bills.reduce((sum, b) => sum + BigInt(b.amount), 0n)
-  const reserve = isLive(s)
-    ? s.reserveBalance == null
-      ? null
-      : BigInt(s.reserveBalance)
-    : BigInt(s.demoStage >= 3 ? DEMO.reserveAfterSettlement : DEMO.existingReserve)
+  const reserve = s.reserveBalance == null ? null : BigInt(s.reserveBalance)
   const covered = reserve == null ? null : bigMin(reserve, total)
   const percent = covered == null || total === 0n ? 0 : Number((covered * 100n) / total)
   return { bills, total, reserve, covered, percent }

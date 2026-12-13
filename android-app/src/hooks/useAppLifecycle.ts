@@ -5,7 +5,7 @@ import { paywiseApi } from '../services/api/paywiseApi'
 import { configureNotifications, notify, OFFER_SCREEN, onNotificationOpened } from '../services/notifications'
 import { isSeekerConnectAvailable, restoreSeekerSession } from '../services/wallet/seekerConnect'
 import { useAppStore } from '../state/AppStore'
-import { coverage, isLive } from '../state/selectors'
+import { coverage } from '../state/selectors'
 
 /** Re-renders every `intervalMs`, for time-based UI (badge expiry). */
 export function useClock(intervalMs = 30_000): number {
@@ -23,7 +23,7 @@ export function useAppLifecycle(): void {
   useEffect(() => {
     configureNotifications()
     const stopNotifications = onNotificationOpened((screen) => {
-      if (screen === OFFER_SCREEN) update({ mode: 'live', tab: 'offer' })
+      if (screen === OFFER_SCREEN) update({ tab: 'offer' })
     })
     const links = Linking.addEventListener('url', ({ url }) => {
       if (url === 'paywise://home') update({ tab: 'home' })
@@ -49,10 +49,9 @@ const RADAR_MAX_WATCH_MS = 24 * 60 * 60 * 1000
 export function usePaydayRadar(): void {
   const { state, update } = useAppStore()
   const { watch, payment } = state
-  const live = isLive(state)
 
   useEffect(() => {
-    if (!live || !watch || payment) return
+    if (!watch || payment) return
     let mounted = true
     let busy = false
     let foreground = RNAppState.currentState === 'active'
@@ -61,7 +60,7 @@ export function usePaydayRadar(): void {
     async function check() {
       if (!mounted || !foreground || busy || !watch) return
       if (Date.now() - watch.since > RADAR_MAX_WATCH_MS) {
-        update({ watch: null, radarStatus: 'Watch expired after 24 hours. Start a new watch.' })
+        update({ watch: null, radarStatus: 'Stopped watching after 24 hours. Start again if you need to.' })
         return
       }
       busy = true
@@ -79,13 +78,13 @@ export function usePaydayRadar(): void {
         for (const match of result.matches) {
           if (notified.has(match.signature)) continue
           notified.add(match.signature)
-          await notify('PAYWISE · Payment detected', 'Open PAYWISE to review a matching finalized transfer.', {
+          await notify('PayWise · Payment spotted', 'Open PayWise to check the payment.', {
             ask: false,
             screen: OFFER_SCREEN,
           })
         }
       } catch (error) {
-        if (mounted) update({ radarStatus: (error as Error)?.message || 'Radar temporarily unavailable.' })
+        if (mounted) update({ radarStatus: (error as Error)?.message || 'Payment check is unavailable right now.' })
       } finally {
         busy = false
       }
@@ -102,19 +101,19 @@ export function usePaydayRadar(): void {
       clearInterval(timer)
       subscription.remove()
     }
-  }, [live, watch, payment, update])
+  }, [watch, payment, update])
 }
 
 /** Mirrors reserve coverage onto the optional Android home-screen widget. */
 export function useWidgetSync(): void {
   const { state } = useAppStore()
   const { covered, percent } = coverage(state)
-  const enabled = state.widgetEnabled && isLive(state) && state.ready
+  const enabled = state.widgetEnabled && state.ready
   useEffect(() => {
     try {
       NativeModules.PaywiseWidget?.update(
         enabled,
-        covered == null ? 'Reserve not checked' : `${percent}% of recorded obligations reserved`,
+        covered == null ? 'Savings not checked yet' : `${percent}% of your bills covered`,
         covered == null ? 'Open app to refresh' : `Last app view ${new Date().toLocaleString()}`,
       )
     } catch {

@@ -2,7 +2,6 @@
  * The whole app state in one typed object: the persisted journey plus screen/session state.
  * Replaces v0.6's 47 separate useState calls in App.tsx.
  */
-import type { DemoStage } from '../domain/demo'
 import type {
   Acceptance,
   Intelligence,
@@ -15,13 +14,11 @@ import type {
 } from '../domain/types'
 import { initialJourney, type PersistedJourney } from './journey'
 
-export type Mode = 'demo' | 'live'
 export type Tab = 'home' | 'offer' | 'reserve' | 'activity'
 
 export interface SessionState {
   ready: boolean
   onboarded: boolean
-  mode: Mode
   tab: Tab
   /** Label of the running task, '' when idle. */
   loading: string
@@ -47,7 +44,6 @@ export interface SessionState {
   walletInfo: string
   widgetEnabled: boolean
 
-  demoStage: DemoStage
   scannerOpen: boolean
   billFormOpen: boolean
 }
@@ -57,7 +53,6 @@ export type AppState = PersistedJourney & SessionState
 export const initialSession: SessionState = {
   ready: false,
   onboarded: true,
-  mode: 'demo',
   tab: 'home',
   loading: '',
   notice: '',
@@ -76,7 +71,6 @@ export const initialSession: SessionState = {
   seekerProof: null,
   walletInfo: '',
   widgetEnabled: false,
-  demoStage: 0,
   scannerOpen: false,
   billFormOpen: false,
 }

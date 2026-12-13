@@ -1,6 +1,6 @@
-/** The only screen before a wallet is connected. Nothing else in the app is reachable until then, except the demo. */
+/** The only screen before a wallet is connected. Nothing else in the app is reachable until then. */
 import React from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandMark, Button, Icon, type IconName, Small } from '../../components/ui'
 import { useWalletActions } from '../../hooks/useWalletActions'
@@ -24,7 +24,7 @@ const POINTS: { icon: IconName; title: string; detail: string }[] = [
 ]
 
 export function WelcomeScreen() {
-  const { state, update } = useAppStore()
+  const { state } = useAppStore()
   const wallet = useWalletActions()
   const insets = useSafeAreaInsets()
   const busy = !!state.loading
@@ -96,17 +96,6 @@ export function WelcomeScreen() {
           </Small>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            markSeen()
-            update({ mode: 'demo', tab: 'home', notice: '', demoStage: 0 })
-          }}
-          style={styles.demo}
-        >
-          <Text style={{ color: colors.ink, fontWeight: '600' }}>No wallet yet? Try a demo</Text>
-          <Icon name="arrow-forward" size={16} color={colors.ink} />
-        </Pressable>
       </ScrollView>
     </View>
   )
@@ -122,5 +111,4 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   point: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  demo: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
 })

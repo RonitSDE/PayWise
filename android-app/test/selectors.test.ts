@@ -5,7 +5,7 @@ import { initialState, type AppState } from '../src/state/appState'
 import { coverage, isLocked, journeySteps, policyOf, projectedShortfall, remainingPayday, settledProceeds } from '../src/state/selectors'
 
 const receipt = (amount: string) => ({ amount, signature: 'S', finality: 'finalized', slot: 1 })
-const live = (patch: Partial<AppState> = {}): AppState => ({ ...initialState, mode: 'live', ready: true, ...patch })
+const live = (patch: Partial<AppState> = {}): AppState => ({ ...initialState, ready: true, ...patch })
 
 test('policy converts the haircut percent to basis points', () => {
   assert.equal(policyOf(live({ maxLoss: '2.5' })).maxLossBps, 250)
@@ -34,11 +34,6 @@ test('coverage is unknown until the reserve is checked, then capped at the bill 
   const checked = coverage(live({ bills, reserveBalance: '250' }))
   assert.equal(checked.covered, 100n)
   assert.equal(checked.percent, 100)
-})
-
-test('demo coverage uses the demo reserve before and after settlement', () => {
-  assert.equal(coverage({ ...initialState, demoStage: 0 }).percent, 40)
-  assert.equal(coverage({ ...initialState, demoStage: 3 }).percent, 100)
 })
 
 test('shortfall and remaining funds never go negative', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { demoBills, demoPlan, DEMO } from '../src/domain/demo'
-import { formatUsd, isCalendarDate, isTokenQuantity, parseUsdToMicros, shorten } from '../src/domain/format'
+import { allocateByDeadline } from '../src/shared/reservePlan'
+import { formatUsd, isoDateFromNow, isCalendarDate, isTokenQuantity, parseUsdToMicros, shorten } from '../src/domain/format'
 import { parseOfferQr } from '../src/domain/offerQr'
 import { receiptsText, signedTermsText, solanaPayUri } from '../src/domain/shareText'
 import { SOL_MINT, USDC_MINT } from '../src/shared/constants'
@@ -34,10 +34,15 @@ test('offer QR accepts only the PAYWISE format with valid addresses and amount',
     assert.throws(() => parseOfferQr(bad))
 })
 
-test('demo plan uses the shared allocator: $300 new reserve, $480 left', () => {
-  const plan = demoPlan(demoBills())
-  assert.equal(plan.allocation, DEMO.newReserve)
-  assert.equal(plan.remaining, DEMO.remaining)
+test('reserve plan funds bills by due date: $300 new reserve, $480 left', () => {
+  const bills = [
+    { id: 'rent', name: 'Rent', amount: '350000000', due: isoDateFromNow(7) },
+    { id: 'internet', name: 'Internet', amount: '50000000', due: isoDateFromNow(2) },
+    { id: 'utilities', name: 'Utilities', amount: '100000000', due: isoDateFromNow(4) },
+  ]
+  const plan = allocateByDeadline(780000000n, 200000000n, bills)
+  assert.equal(plan.allocation, '300000000')
+  assert.equal(plan.remaining, '480000000')
   assert.equal(plan.rows[0]!.id, 'internet')
 })
 

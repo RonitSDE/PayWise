@@ -38,18 +38,18 @@ export function useReserveActions() {
 
   return {
     refreshPlan: () =>
-      run('Reading verified reserve balance…', async () => {
-        if (!owner || !payment) throw new Error('Verify payment first.')
-        if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a separate wallet you control.')
+      run('Checking your savings wallet…', async () => {
+        if (!owner || !payment) throw new Error('Confirm a payment first.')
+        if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a different wallet that you own.')
         update({ plan: null })
         await freshPlan()
       }),
 
     executeSwap: () =>
-      run('Preparing a fresh executable order…', async () => {
+      run('Getting a fresh price…', async () => {
         if (!owner || !quote || !payment || !quote.assessment.allowed)
-          throw new Error('Fresh eligible quote and verified payment required.')
-        if (state.orderId || swap) throw new Error('Recover the existing order first.')
+          throw new Error('Refresh the price and confirm your payment first.')
+        if (state.orderId || swap) throw new Error('Finish the conversion already in progress first.')
         const order = await paywiseApi.createOrder({
           owner,
           mint,
@@ -57,7 +57,8 @@ export function useReserveActions() {
           policy: policyOf(state),
           approvedMinimum: quote.assessment.minimum,
         })
-        if (order.amount !== payment.amount) throw new Error('Order input differs from verified payment.')
+        if (order.amount !== payment.amount)
+          throw new Error("The conversion amount doesn't match your payment. Refresh and try again.")
         const proceed = await confirm(
           'Review refreshed swap',
           `Sell ${quantity} ${order.market.symbol}\nExpected ${formatUsd(order.assessment.expected)} USDC\n` +
@@ -71,48 +72,49 @@ export function useReserveActions() {
         await commit({ orderId: order.id })
         const result = await paywiseApi.execute(order.id, signed)
         if (!result.signature)
-          throw new Error('Submission outcome uncertain. Inspect wallet history; do not submit again.')
+          throw new Error("We couldn't tell if it went through. Check your wallet history before trying again.")
         await commit({ swapSig: result.signature })
-        update({ notice: 'Swap submitted. Check finality below; this is not yet a receipt.' })
+        update({ notice: 'Conversion sent. Check below that it finished.' })
       }),
 
     verifySwap: () =>
-      run('Checking swap finality…', async () => {
+      run('Checking the conversion…', async () => {
         const status = await paywiseApi.orderStatus(state.orderId)
         if (status.status === 'expired' || status.status === 'failed') {
           await commit({ orderId: '', swapSig: '' })
-          update({ notice: 'Previous order closed without successful settlement. Refresh quote before retrying.' })
+          update({ notice: "The last conversion didn't go through. Refresh the price and try again." })
           return
         }
         if (status.signature && !state.swapSig) await commit({ swapSig: status.signature })
         const settled = await paywiseApi.verifySwap(state.orderId, status.signature || state.swapSig || undefined)
         hapticSuccess()
         await commit({ swap: settled, plan: null })
-        await notify('Conversion finalized', `${formatUsd(settled.amount)} USDC received.`)
+        await notify('Converted to USDC', `${formatUsd(settled.amount)} USDC received.`)
       }),
 
     /** The reserve wallet signs a statement naming the income wallet; the backend verifies it. */
     proveReserve: () =>
-      run('Proving reserve wallet control…', async () => {
-        if (!owner || !reserve || reserve === owner) throw new Error('Enter a separate reserve wallet first.')
-        if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a separate wallet you control.')
+      run('Confirming your savings wallet…', async () => {
+        if (!owner || !reserve || reserve === owner) throw new Error('Enter your savings wallet address first.')
+        if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a different wallet that you own.')
         const at = Date.now()
         const authorization = await signText(reserve, SignedMessage.reserveOwnership({ owner, reserve, at }))
         const reserveProof = await paywiseApi.proveReserve({ owner, reserve, at, authorization })
         update({
           reserveProof,
-          notice: 'Reserve ownership verified. Switch back to your income wallet before funding.',
+          notice: 'Savings wallet confirmed. Switch back to your main wallet to move money.',
         })
       }),
 
     fundReserve: () =>
-      run('Reviewing reserve transfer…', async () => {
+      run('Preparing the transfer…', async () => {
         if (state.reservePending || state.receipt || !plan || !owner || !reserve || BigInt(plan.allocation) <= 0n)
-          throw new Error('Refresh the funding plan first.')
-        if (!isReserveProven(state)) throw new Error('Prove ownership of your reserve wallet again before funding.')
+          throw new Error('Tap “Plan by due date” first.')
+        if (!isReserveProven(state)) throw new Error('Confirm your savings wallet again first.')
         // Re-plan against the live balance: the reserve may have changed since the user reviewed it.
         const next = await freshPlan()
-        if (next.allocation !== plan.allocation) throw new Error('Reserve changed. Review the updated plan.')
+        if (next.allocation !== plan.allocation)
+          throw new Error('Your savings balance changed. Check the updated plan.')
         const proceed = await confirm(
           'Confirm reserve wallet',
           `Transfer ${formatUsd(next.allocation)} USDC to:\n${reserve}\n` +
@@ -126,10 +128,10 @@ export function useReserveActions() {
       }),
 
     verifyReserveFunding: () =>
-      run('Reconciling finalized reserve…', async () => {
+      run('Checking the transfer…', async () => {
         if ((await finalizedOutcome(state.reserveSig)) === 'failed') {
           await commit({ ...CLEARED_RESERVE_TRANSFER, plan: null })
-          update({ notice: 'Reserve transfer failed onchain. Refresh plan before retrying.' })
+          update({ notice: "The transfer didn't go through. Refresh the plan and try again." })
           return
         }
         const receipt = await paywiseApi.verifyReserve({
@@ -142,7 +144,7 @@ export function useReserveActions() {
         await commit({ receipt, reservePending: false, plan: null })
         const balance = await paywiseApi.reserveBalance(state.reserveDest)
         update({ reserveBalance: balance.amount })
-        await notify('Reserve transfer verified', `${formatUsd(receipt.amount)} USDC moved to your designated reserve.`)
+        await notify('Moved to savings', `${formatUsd(receipt.amount)} USDC moved to your designated reserve.`)
         update({ tab: 'activity' })
       }),
   }

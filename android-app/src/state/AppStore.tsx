@@ -39,7 +39,7 @@ export function AppStoreProvider({ children }: React.PropsWithChildren) {
   const commit = useCallback(
     async (patch: Patch = {}) => {
       update(patch)
-      if (latest.current.mode === 'live') await journeyStore.save(pickJourney(latest.current))
+      await journeyStore.save(pickJourney(latest.current))
     },
     [update],
   )
@@ -59,15 +59,16 @@ export function AppStoreProvider({ children }: React.PropsWithChildren) {
     [update],
   )
 
-  // Restore the saved journey and onboarding flag once.
+  // Restore the saved journey and onboarding flag once: with a saved wallet it resumes that journey, without one
+  // it shows the connect screen.
   useEffect(() => {
     Promise.all([journeyStore.load().catch(() => null), journeyStore.isOnboarded().catch(() => true)]).then(
       ([journey, onboarded]) => update({ ...(journey ?? {}), onboarded, ready: true }),
     )
   }, [update])
 
-  // Keep the saved journey in step with live-mode edits (commit() covers the moments that must not be lost).
-  const persisted = state.ready && state.mode === 'live' ? JSON.stringify(pickJourney(state)) : null
+  // Keep the saved journey in step with edits (commit() covers the moments that must not be lost).
+  const persisted = state.ready ? JSON.stringify(pickJourney(state)) : null
   useEffect(() => {
     if (persisted)
       journeyStore

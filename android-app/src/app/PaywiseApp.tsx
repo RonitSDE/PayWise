@@ -1,6 +1,18 @@
-/** Root component: store provider, app-wide effects, onboarding gate and the tabbed shell. */
+/**
+ * Root component: store provider, app-wide effects and the gate.
+ * Shows nothing but the connect screen until a wallet is connected.
+ */
 import React, { useEffect, useRef } from 'react'
-import { KeyboardAvoidingView, Platform, RefreshControl, SafeAreaView, ScrollView, StatusBar, Text } from 'react-native'
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  View,
+} from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityScreen } from '../features/activity/ActivityScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { BillFormModal } from '../features/modals/BillFormModal'
@@ -12,8 +24,7 @@ import { useAppLifecycle, useClock, usePaydayRadar, useWidgetSync } from '../hoo
 import { useReserveActions } from '../hooks/useReserveActions'
 import type { Tab } from '../state/appState'
 import { AppStoreProvider, useAppStore } from '../state/AppStore'
-import { isLive } from '../state/selectors'
-import { colors, layout, text } from '../theme/theme'
+import { colors, layout } from '../theme/theme'
 import { BusyBar, Header, Notices, TabBar } from './chrome'
 
 function ActiveTab({ tab, now }: { tab: Tab; now: number }) {
@@ -43,12 +54,17 @@ function Shell() {
     scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [state.tab])
 
-  if (state.ready && !state.onboarded) return <WelcomeScreen />
+  if (!state.ready)
+    return (
+      <View style={[layout.safe, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    )
+  if (!state.owner) return <WelcomeScreen />
 
   return (
-    <SafeAreaView style={layout.safe}>
-      <StatusBar barStyle="dark-content" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={layout.safe}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Header now={now} />
         <ScrollView
           ref={scrollRef}
@@ -59,29 +75,32 @@ function Shell() {
             <RefreshControl
               refreshing={false}
               onRefresh={() => {
-                if (isLive(state) && state.payment && state.reserve) refreshPlan()
+                if (state.payment && state.reserve) refreshPlan()
               }}
               tintColor={colors.accent}
+              colors={[colors.accent]}
             />
           }
         >
           <Notices />
           <ActiveTab tab={state.tab} now={now} />
-          <Text style={text.footer}>PAYWISE / Non-custodial · USD-denominated planning</Text>
         </ScrollView>
         <BusyBar />
         <TabBar />
-        <ScannerModal />
-        <BillFormModal />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      <ScannerModal />
+      <BillFormModal />
+    </View>
   )
 }
 
 export default function PaywiseApp() {
   return (
-    <AppStoreProvider>
-      <Shell />
-    </AppStoreProvider>
+    <SafeAreaProvider>
+      <StatusBar barStyle="dark-content" />
+      <AppStoreProvider>
+        <Shell />
+      </AppStoreProvider>
+    </SafeAreaProvider>
   )
 }

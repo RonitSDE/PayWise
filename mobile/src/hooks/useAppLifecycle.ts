@@ -5,7 +5,7 @@ import { paywiseApi } from '../services/api/paywiseApi'
 import { configureNotifications, notify, OFFER_SCREEN, onNotificationOpened } from '../services/notifications'
 import { isSeekerConnectAvailable, restoreSeekerSession } from '../services/wallet/seekerConnect'
 import { useAppStore } from '../state/AppStore'
-import { coverage, isLive } from '../state/selectors'
+import { coverage } from '../state/selectors'
 
 /** Re-renders every `intervalMs`, for time-based UI (badge expiry). */
 export function useClock(intervalMs = 30_000): number {
@@ -23,7 +23,7 @@ export function useAppLifecycle(): void {
   useEffect(() => {
     configureNotifications()
     const stopNotifications = onNotificationOpened((screen) => {
-      if (screen === OFFER_SCREEN) update({ mode: 'live', tab: 'offer' })
+      if (screen === OFFER_SCREEN) update({ tab: 'offer' })
     })
     const links = Linking.addEventListener('url', ({ url }) => {
       if (url === 'paywise://home') update({ tab: 'home' })
@@ -49,10 +49,9 @@ const RADAR_MAX_WATCH_MS = 24 * 60 * 60 * 1000
 export function usePaydayRadar(): void {
   const { state, update } = useAppStore()
   const { watch, payment } = state
-  const live = isLive(state)
 
   useEffect(() => {
-    if (!live || !watch || payment) return
+    if (!watch || payment) return
     let mounted = true
     let busy = false
     let foreground = RNAppState.currentState === 'active'
@@ -102,14 +101,14 @@ export function usePaydayRadar(): void {
       clearInterval(timer)
       subscription.remove()
     }
-  }, [live, watch, payment, update])
+  }, [watch, payment, update])
 }
 
 /** Mirrors reserve coverage onto the optional Android home-screen widget. */
 export function useWidgetSync(): void {
   const { state } = useAppStore()
   const { covered, percent } = coverage(state)
-  const enabled = state.widgetEnabled && isLive(state) && state.ready
+  const enabled = state.widgetEnabled && state.ready
   useEffect(() => {
     try {
       NativeModules.PaywiseWidget?.update(
