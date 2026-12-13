@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Build, sign and verify the PAYWISE release APK. Run from the repo root after scripts/bootstrap-android.sh.
+# Needs JDK 17+, the Android SDK, and these variables (never commit them):
+#   PAYWISE_KEYSTORE_PATH      absolute path to your release keystore, outside this repo
+#   PAYWISE_KEYSTORE_PASSWORD  keystore password
+#   PAYWISE_KEY_ALIAS          key alias
+#   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
+#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 700)
+# Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT/android-app"
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+[[ -d "$APP" ]] || fail "android-app/ not found. Run scripts/bootstrap-android.sh first."
+for v in PAYWISE_KEYSTORE_PATH PAYWISE_KEYSTORE_PASSWORD PAYWISE_KEY_ALIAS; do
+  [[ -n "${!v:-}" ]] || fail "$v is not set"
+done
+[[ -f "$PAYWISE_KEYSTORE_PATH" ]] || fail "Keystore not found at $PAYWISE_KEYSTORE_PATH"
+case "$(realpath "$PAYWISE_KEYSTORE_PATH")" in "$ROOT"/*) fail "Keystore must be outside the repo";; esac
+
+API="${EXPO_PUBLIC_API_URL:-}"
+if [[ -z "$API" && -f "$APP/.env" ]]; then API="$(grep -E '^EXPO_PUBLIC_API_URL=' "$APP/.env" | tail -1 | cut -d= -f2-)"; fi
+[[ "$API" == https://* && "$API" != *YOUR_PAYWISE* ]] || fail "EXPO_PUBLIC_API_URL must be your real https backend URL"
+
+export PAYWISE_KEYSTORE_PATH PAYWISE_KEYSTORE_PASSWORD PAYWISE_KEY_ALIAS
+cd "$APP"
+npm ci
+npm run paywise:typecheck
+npm run paywise:test
+npx expo prebuild --platform android --clean --no-install
+(cd android && ./gradlew assembleRelease)
+
+APK="$APP/android/app/build/outputs/apk/release/app-release.apk"
+[[ -f "$APK" ]] || fail "APK not produced"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+SIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+[[ -n "$SIGNER" ]] || fail "apksigner not found. Set ANDROID_HOME to your Android SDK."
+CERTS="$("$SIGNER" verify --print-certs "$APK")"
+echo "$CERTS"
+if grep -qi "Android Debug" <<<"$CERTS"; then fail "APK is signed with the debug key"; fi
+
+mkdir -p "$ROOT/dist"
+VERSION="$(node -p "require('./package.json').version")"
+OUT="$ROOT/dist/PAYWISE-$VERSION.apk"
+cp "$APK" "$OUT"
+echo "APK:     $OUT"
+echo "Size:    $(wc -c <"$OUT") bytes"
+echo "SHA-256: $(sha256sum "$OUT" | cut -d' ' -f1)"
+echo "Record the SHA-256, size, versionName $VERSION and versionCode ${PAYWISE_VERSION_CODE:-700} in the README and docs/evidence."

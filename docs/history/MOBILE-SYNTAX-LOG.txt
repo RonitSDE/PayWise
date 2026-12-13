@@ -1,0 +1,5 @@
+Syntax-only transpilation; no installed RN dependencies or native Android compilation.
+mobile/App.tsx 0 diagnostics
+mobile/src/api.ts 0 diagnostics
+mobile/src/secure.ts 0 diagnostics
+mobile/src/wallet.ts 0 diagnostics

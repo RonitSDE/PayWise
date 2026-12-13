@@ -1,0 +1,69 @@
+# ---- Secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+credentials*.json
+secrets/
+local.properties
+live-validation.json
+
+# ---- Dependencies ----
+node_modules/
+.pnpm-store/
+
+# ---- Build output ----
+dist/
+build/
+web-build/
+coverage/
+*.tsbuildinfo
+*.apk
+*.aab
+*.ipa
+
+# ---- Expo / React Native ----
+.expo/
+.expo-shared/
+expo-env.d.ts
+.metro-health-check*
+
+# ---- Android native build artifacts ----
+.gradle/
+.kotlin/
+.cxx/
+**/android/app/build/
+**/android/build/
+captures/
+*.hprof
+
+# ---- iOS ----
+Pods/
+DerivedData/
+xcuserdata/
+
+# ---- Local data ----
+*.sqlite*
+*.db
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# ---- Editor / OS ----
+.DS_Store
+.idea/
+.vscode/
+*.swp

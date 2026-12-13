@@ -1,0 +1,16 @@
+{
+  "name": "paywise",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Know what you earn. Reserve what you need. Non-custodial payday app for people paid in Solana tokens.",
+  "scripts": {
+    "check": "npm run check:backend && npm run check:mobile",
+    "check:backend": "npm --prefix backend run check",
+    "check:mobile": "npm --prefix mobile run check",
+    "bootstrap:android": "bash scripts/bootstrap-android.sh",
+    "build:apk": "bash scripts/build-release-apk.sh"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

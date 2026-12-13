@@ -1,0 +1,342 @@
+
+> paywise-api@0.4.0 test
+> node --test test/*.test.mjs
+
+TAP version 13
+# (node:813) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HTTP contract: assess, plan, refuse invalid and missing data
+ok 1 - HTTP contract: assess, plan, refuse invalid and missing data
+  ---
+  duration_ms: 154.175815
+  type: 'test'
+  ...
+# Subtest: provider maps exact documented data and never exposes keys
+ok 2 - provider maps exact documented data and never exposes keys
+  ---
+  duration_ms: 3.361732
+  type: 'test'
+  ...
+# Subtest: missing keys fail closed
+ok 3 - missing keys fail closed
+  ---
+  duration_ms: 1.563584
+  type: 'test'
+  ...
+# Subtest: verify income with expected payer and exact delta
+ok 4 - verify income with expected payer and exact delta
+  ---
+  duration_ms: 3.387329
+  type: 'test'
+  ...
+# Subtest: reject incorrect payment amount
+ok 5 - reject incorrect payment amount
+  ---
+  duration_ms: 1.031484
+  type: 'test'
+  ...
+# Subtest: reject wrong payer
+ok 6 - reject wrong payer
+  ---
+  duration_ms: 0.267998
+  type: 'test'
+  ...
+# Subtest: reject failed payment
+ok 7 - reject failed payment
+  ---
+  duration_ms: 0.197996
+  type: 'test'
+  ...
+# Subtest: reserve proof requires exact source and destination
+ok 8 - reserve proof requires exact source and destination
+  ---
+  duration_ms: 0.47575
+  type: 'test'
+  ...
+# Subtest: reserve refuses wrong destination
+ok 9 - reserve refuses wrong destination
+  ---
+  duration_ms: 0.464772
+  type: 'test'
+  ...
+# Subtest: reserve refuses self transfer
+ok 10 - reserve refuses self transfer
+  ---
+  duration_ms: 0.188478
+  type: 'test'
+  ...
+# Subtest: swap requires signer and minimum output
+ok 11 - swap requires signer and minimum output
+  ---
+  duration_ms: 0.297574
+  type: 'test'
+  ...
+# Subtest: reject coincidental balance changes without direct transfer
+ok 12 - reject coincidental balance changes without direct transfer
+  ---
+  duration_ms: 1.43901
+  type: 'test'
+  ...
+# Subtest: SOL reconciliation rejects unexpected excess debit and accepts bounded overhead
+ok 13 - SOL reconciliation rejects unexpected excess debit and accepts bounded overhead
+  ---
+  duration_ms: 2.808815
+  type: 'test'
+  ...
+# (node:815) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: authenticated payment claims: concurrent replay, restart, wrong signer and altered claim
+ok 14 - authenticated payment claims: concurrent replay, restart, wrong signer and altered claim
+  ---
+  duration_ms: 242.125808
+  type: 'test'
+  ...
+# Subtest: valid mints
+ok 15 - valid mints
+  ---
+  duration_ms: 3.474597
+  type: 'test'
+  ...
+# Subtest: invalid addresses
+ok 16 - invalid addresses
+  ---
+  duration_ms: 2.604606
+  type: 'test'
+  ...
+# Subtest: raw integer boundaries
+ok 17 - raw integer boundaries
+  ---
+  duration_ms: 1.026784
+  type: 'test'
+  ...
+# Subtest: deadline allocation never double counts
+ok 18 - deadline allocation never double counts
+  ---
+  duration_ms: 12.197017
+  type: 'test'
+  ...
+# Subtest: duplicate obligation rejected
+ok 19 - duplicate obligation rejected
+  ---
+  duration_ms: 0.175458
+  type: 'test'
+  ...
+# Subtest: receipt only counts matching owner and mint
+ok 20 - receipt only counts matching owner and mint
+  ---
+  duration_ms: 2.617345
+  type: 'test'
+  ...
+# Subtest: failed receipt refused
+ok 21 - failed receipt refused
+  ---
+  duration_ms: 0.239785
+  type: 'test'
+  ...
+# Subtest: invalid transaction refused
+ok 22 - invalid transaction refused
+  ---
+  duration_ms: 2.484624
+  type: 'test'
+  ...
+# Subtest: quantity conversion is exact
+ok 23 - quantity conversion is exact
+  ---
+  duration_ms: 2.22293
+  type: 'test'
+  ...
+# Subtest: reject excess token precision
+ok 24 - reject excess token precision
+  ---
+  duration_ms: 1.041339
+  type: 'test'
+  ...
+# Subtest: reject zero quantity
+ok 25 - reject zero quantity
+  ---
+  duration_ms: 0.270277
+  type: 'test'
+  ...
+# Subtest: accept zero only explicitly
+ok 26 - accept zero only explicitly
+  ---
+  duration_ms: 0.383697
+  type: 'test'
+  ...
+# Subtest: market evidence drives minimum loss policy
+ok 27 - market evidence drives minimum loss policy
+  ---
+  duration_ms: 0.491641
+  type: 'test'
+  ...
+# Subtest: refuse insufficient liquidity
+ok 28 - refuse insufficient liquidity
+  ---
+  duration_ms: 1.71142
+  type: 'test'
+  ...
+# Subtest: refuse missing liquidity
+ok 29 - refuse missing liquidity
+  ---
+  duration_ms: 0.182282
+  type: 'test'
+  ...
+# Subtest: refuse stale market evidence
+ok 30 - refuse stale market evidence
+  ---
+  duration_ms: 2.376485
+  type: 'test'
+  ...
+# Subtest: refuse stale quote
+ok 31 - refuse stale quote
+  ---
+  duration_ms: 0.186639
+  type: 'test'
+  ...
+# Subtest: refuse user loss threshold breach
+ok 32 - refuse user loss threshold breach
+  ---
+  duration_ms: 0.519766
+  type: 'test'
+  ...
+# Subtest: reject invalid policy
+ok 33 - reject invalid policy
+  ---
+  duration_ms: 0.169279
+  type: 'test'
+  ...
+# Subtest: existing reserve counted once and income allocated by deadline
+ok 34 - existing reserve counted once and income allocated by deadline
+  ---
+  duration_ms: 0.696727
+  type: 'test'
+  ...
+# Subtest: insufficient funds report real shortfall
+ok 35 - insufficient funds report real shortfall
+  ---
+  duration_ms: 0.419563
+  type: 'test'
+  ...
+# Subtest: reserve already covers obligations
+ok 36 - reserve already covers obligations
+  ---
+  duration_ms: 0.148886
+  type: 'test'
+  ...
+# Subtest: invalid calendar day rejected
+ok 37 - invalid calendar day rejected
+  ---
+  duration_ms: 0.135964
+  type: 'test'
+  ...
+# Subtest: duplicate ids rejected by plan
+ok 38 - duplicate ids rejected by plan
+  ---
+  duration_ms: 0.112305
+  type: 'test'
+  ...
+# Subtest: decimal valuation does not round through floating point
+ok 39 - decimal valuation does not round through floating point
+  ---
+  duration_ms: 4.306924
+  type: 'test'
+  ...
+# Subtest: old trade evidence fails policy
+ok 40 - old trade evidence fails policy
+  ---
+  duration_ms: 0.197784
+  type: 'test'
+  ...
+# (node:857) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intelligence uses actual sampled evidence and flags concentration and range
+ok 41 - intelligence uses actual sampled evidence and flags concentration and range
+  ---
+  duration_ms: 4.789144
+  type: 'test'
+  ...
+# Subtest: missing evidence is unknown rather than zero or safe
+ok 42 - missing evidence is unknown rather than zero or safe
+  ---
+  duration_ms: 0.25665
+  type: 'test'
+  ...
+# Subtest: wrong mint, stale holders, incomplete candles, unrelated pools and stale trades are ignored
+ok 43 - wrong mint, stale holders, incomplete candles, unrelated pools and stale trades are ignored
+  ---
+  duration_ms: 0.837323
+  type: 'test'
+  ...
+# Subtest: provider deduplicates intelligence calls, masks optional endpoint failures and enforces upstream budget
+ok 44 - provider deduplicates intelligence calls, masks optional endpoint failures and enforces upstream budget
+  ---
+  duration_ms: 3.522193
+  type: 'test'
+  ...
+# Subtest: radar exact matching, skips old/failed transfers, caches concurrent requests, filters claimed payment
+ok 45 - radar exact matching, skips old/failed transfers, caches concurrent requests, filters claimed payment
+  ---
+  duration_ms: 2.944
+  type: 'test'
+  ...
+# Subtest: radar rejects invalid amount, self-payment, future or old start
+ok 46 - radar rejects invalid amount, self-payment, future or old start
+  ---
+  duration_ms: 0.743697
+  type: 'test'
+  ...
+# Subtest: radar marks missing transaction or RPC error as incomplete, never a match
+ok 47 - radar marks missing transaction or RPC error as incomplete, never a match
+  ---
+  duration_ms: 1.140326
+  type: 'test'
+  ...
+# Subtest: reserve proof rejects forged, expired, and address-substituted signatures
+ok 48 - reserve proof rejects forged, expired, and address-substituted signatures
+  ---
+  duration_ms: 93.864428
+  type: 'test'
+  ...
+# Subtest: documented yes/no authority flags and unknown values are not misclassified
+ok 49 - documented yes/no authority flags and unknown values are not misclassified
+  ---
+  duration_ms: 1.131009
+  type: 'test'
+  ...
+# Subtest: unrelated, reversed and anomalous trades are excluded
+ok 50 - unrelated, reversed and anomalous trades are excluded
+  ---
+  duration_ms: 1.026482
+  type: 'test'
+  ...
+# (node:868) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: offer acceptance verifies the recipient signature over exact terms
+ok 51 - offer acceptance verifies the recipient signature over exact terms
+  ---
+  duration_ms: 107.931061
+  type: 'test'
+  ...
+# (node:879) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: order lifecycle: exact-message signature, concurrent duplicate submission, finalized receipt, manual recovery
+ok 52 - order lifecycle: exact-message signature, concurrent duplicate submission, finalized receipt, manual recovery
+  ---
+  duration_ms: 109.964991
+  type: 'test'
+  ...
+# Subtest: timeout preserves signed signature and prevents repeat submission
+ok 53 - timeout preserves signed signature and prevents repeat submission
+  ---
+  duration_ms: 50.310828
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 855.350843

@@ -1,0 +1,71 @@
+/**
+ * Composition root: the only place that knows the concrete classes. Everything else receives its dependencies,
+ * which is what lets tests swap providers and storage without touching production code.
+ */
+import type { Server } from 'node:http'
+import type { AppConfig } from './config/config.ts'
+import type { ChainReceipt } from './domain/types.ts'
+import { createHttpServer, type Route } from './http/server.ts'
+import { createProviders, type Providers } from './providers/index.ts'
+import { PaymentClaimRepository, ReserveTransferRepository } from './repositories/claimRepositories.ts'
+import { openDatabase } from './repositories/database.ts'
+import { OrderRepository } from './repositories/orderRepository.ts'
+import { offerRoutes } from './routes/offerRoutes.ts'
+import { paydayRoutes } from './routes/paydayRoutes.ts'
+import { reserveRoutes } from './routes/reserveRoutes.ts'
+import { seekerRoutes } from './routes/seekerRoutes.ts'
+import { createOfferService } from './services/offerService.ts'
+import { createPaymentService, type IncomeReceipt } from './services/paymentService.ts'
+import { createRadarService } from './services/radarService.ts'
+import { createReserveService } from './services/reserveService.ts'
+import { createSeekerService } from './services/seekerService.ts'
+import { createSwapService } from './services/swapService.ts'
+
+export interface AppDependencies {
+  config: AppConfig
+  /** Defaults to the real CoinGecko/Jupiter/RPC clients. Tests pass fakes. */
+  providers?: Providers
+  log?: (event: Record<string, unknown>) => void
+}
+
+export function createApp({ config, providers = createProviders(config), log }: AppDependencies): Server {
+  const db = openDatabase(config.dbPath)
+  const paymentClaims = new PaymentClaimRepository<IncomeReceipt>(db)
+
+  const offers = createOfferService({ market: providers, swaps: providers })
+  const services = {
+    offers,
+    payments: createPaymentService({ chain: providers, claims: paymentClaims }),
+    radar: createRadarService({ chain: providers, isClaimed: (...key) => paymentClaims.isClaimed(...key) }),
+    swaps: createSwapService({ offers, swaps: providers, chain: providers, orders: new OrderRepository(db) }),
+    reserve: createReserveService({ chain: providers, transfers: new ReserveTransferRepository<ChainReceipt>(db) }),
+    seeker: createSeekerService({ seeker: providers }),
+  }
+
+  const health: Route = {
+    method: 'GET',
+    path: '/health',
+    unmetered: true,
+    handler: () => ({
+      ok: true,
+      configured: Boolean(config.coingeckoApiKey && config.jupiterApiKey),
+      network: 'mainnet-beta',
+    }),
+  }
+
+  const server = createHttpServer({
+    routes: [
+      health,
+      ...offerRoutes(services.offers),
+      ...paydayRoutes(services),
+      ...reserveRoutes(services.reserve),
+      ...seekerRoutes(services.seeker),
+    ],
+    perClientRequestsPerMinute: config.perClientRequestsPerMinute,
+    serviceRequestsPerMinute: config.apiRequestsPerMinute,
+    trustProxyHops: config.trustProxyHops,
+    log,
+  })
+  server.on('close', () => db.close())
+  return server
+}

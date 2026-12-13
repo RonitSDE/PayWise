@@ -1,0 +1,5 @@
+{
+  "name": "@paywise/shared",
+  "private": true,
+  "type": "module"
+}
