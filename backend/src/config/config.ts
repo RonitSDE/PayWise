@@ -9,6 +9,8 @@ export interface AppConfig {
   coingeckoApiKey: string | undefined
   jupiterApiKey: string | undefined
   solanaRpcUrl: string
+  /** Postgres connection string (Neon). When unset, SQLite at dbPath is used. */
+  dbUrl: string | undefined
   dbPath: string
   /** Whole-service request budget per minute (protects the upstream API budget). */
   apiRequestsPerMinute: number
@@ -38,6 +40,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     coingeckoApiKey: optional(env.COINGECKO_API_KEY),
     jupiterApiKey: optional(env.JUPITER_API_KEY),
     solanaRpcUrl: optional(env.SOLANA_RPC_URL) ?? 'https://api.mainnet-beta.solana.com',
+    dbUrl: optional(env.DB_URL),
     dbPath: optional(env.DB_PATH) ?? 'paywise.sqlite',
     apiRequestsPerMinute: integer(env, 'API_REQUESTS_PER_MINUTE', 600),
     perClientRequestsPerMinute: integer(env, 'API_REQUESTS_PER_IP_PER_MINUTE', 60),

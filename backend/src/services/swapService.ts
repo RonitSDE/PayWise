@@ -27,8 +27,8 @@ export function createSwapService({
   chain: Pick<ChainProvider, 'transaction' | 'rawTransaction'>
   orders: OrderRepository
 }) {
-  function requireOrder(id: unknown): OrderRecord {
-    const order = typeof id === 'string' ? orders.find(id) : undefined
+  async function requireOrder(id: unknown): Promise<OrderRecord> {
+    const order = typeof id === 'string' ? await orders.find(id) : undefined
     ensure(order, 'ORDER', 'Order missing', HttpStatus.NotFound)
     return order
   }
@@ -47,7 +47,7 @@ export function createSwapService({
 
     const maxSolOverhead = input.mint === SOL_MINT ? DEFAULT_MAX_SOL_OVERHEAD : undefined
     const id = randomUUID()
-    orders.create(id, {
+    await orders.create(id, {
       owner: input.owner,
       mint: input.mint,
       amount: evaluation.amount,
@@ -61,7 +61,7 @@ export function createSwapService({
   }
 
   async function execute(id: unknown, signedTransaction: unknown) {
-    const order = requireOrder(id)
+    const order = await requireOrder(id)
     // Idempotent: a repeat call reports the current state instead of submitting again.
     if (order.state !== 'ready') return { status: order.state, signature: order.signature }
     ensure(Date.now() < order.data.expires, 'EXPIRED', 'Order expired', HttpStatus.Conflict)
@@ -69,7 +69,7 @@ export function createSwapService({
     const signed = assertSignedBy(order.data.transaction, signedTransaction, order.data.owner)
     const firstSignature = signed.signatures[0]!
     const known = firstSignature.some((b) => b !== 0) ? encodeBase58(firstSignature) : null
-    ensure(orders.beginSubmission(order.id, known), 'ORDER', 'Already submitted', HttpStatus.Conflict)
+    ensure(await orders.beginSubmission(order.id, known), 'ORDER', 'Already submitted', HttpStatus.Conflict)
 
     try {
       const result = await swaps.execute(order.data, signedTransaction as string)
@@ -81,32 +81,32 @@ export function createSwapService({
           'Provider returned unexpected signature',
           HttpStatus.BadGateway,
         )
-        orders.markSubmitted(order.id, result.signature)
+        await orders.markSubmitted(order.id, result.signature)
         return { status: 'submitted' as const, signature: result.signature }
       }
     } catch {
       // Ambiguous outcome: never resubmit automatically. Fall through to `uncertain`.
     }
-    orders.markUncertain(order.id)
+    await orders.markUncertain(order.id)
     return { status: 'uncertain' as const, signature: known }
   }
 
   async function status(id: unknown) {
-    const order = requireOrder(id)
-    if (order.state === 'ready' && Date.now() >= order.data.expires) orders.expireIfReady(order.id)
+    const order = await requireOrder(id)
+    if (order.state === 'ready' && Date.now() >= order.data.expires) await orders.expireIfReady(order.id)
     else if (order.signature && OrderRepository.isInFlight(order.state)) {
       const tx = await chain.transaction(order.signature)
-      if (tx?.meta?.err) orders.failIfInFlight(order.id)
+      if (tx?.meta?.err) await orders.failIfInFlight(order.id)
     }
-    const latest = requireOrder(order.id)
+    const latest = await requireOrder(order.id)
     return { status: latest.state, signature: latest.signature }
   }
 
   async function verify(id: unknown, recoverySignature: unknown) {
-    const order = requireOrder(id)
+    const order = await requireOrder(id)
     const signature = validSignature(order.signature ?? recoverySignature)
     ensure(order.state !== 'expired' && order.state !== 'failed', 'ORDER', 'Order is closed', HttpStatus.Conflict)
-    const owner = orders.findIdBySignature(signature)
+    const owner = await orders.findIdBySignature(signature)
     ensure(!owner || owner === order.id, 'DUPLICATE', 'Signature already used', HttpStatus.Conflict)
 
     const raw = await chain.rawTransaction(signature)
@@ -119,7 +119,7 @@ export function createSwapService({
       HttpStatus.Conflict,
     )
     const settled = verifySwapSettlement(await chain.transaction(signature), order.data)
-    orders.markFinalized(order.id, signature)
+    await orders.markFinalized(order.id, signature)
     return { ...settled, signature, finality: 'finalized' as const }
   }
 

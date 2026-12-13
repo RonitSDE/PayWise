@@ -44,52 +44,58 @@ export class OrderRepository {
     this.#db = db
   }
 
-  create(id: string, data: OrderData): void {
-    this.#db.prepare("INSERT INTO orders VALUES(?, ?, 'ready', NULL)").run(id, JSON.stringify(data))
+  async create(id: string, data: OrderData): Promise<void> {
+    await this.#db.query("INSERT INTO orders(id, data, state, signature) VALUES(?, ?, 'ready', NULL)", [
+      id,
+      JSON.stringify(data),
+    ])
   }
 
-  find(id: string): OrderRecord | undefined {
-    const row = this.#db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as OrderRow | undefined
+  async find(id: string): Promise<OrderRecord | undefined> {
+    const { rows } = await this.#db.query<OrderRow>('SELECT id, data, state, signature FROM orders WHERE id = ?', [id])
+    const row = rows[0]
     return row && { ...row, data: JSON.parse(row.data) as OrderData }
   }
 
-  findIdBySignature(signature: string): string | undefined {
-    const row = this.#db.prepare('SELECT id FROM orders WHERE signature = ?').get(signature) as { id: string } | undefined
-    return row?.id
+  async findIdBySignature(signature: string): Promise<string | undefined> {
+    const { rows } = await this.#db.query<{ id: string }>('SELECT id FROM orders WHERE signature = ?', [signature])
+    return rows[0]?.id
   }
 
   /** Claims the right to submit. Returns false when another request got there first. */
-  beginSubmission(id: string, knownSignature: string | null): boolean {
-    return (
-      this.#db
-        .prepare("UPDATE orders SET state = 'submitting', signature = ? WHERE id = ? AND state = 'ready'")
-        .run(knownSignature, id).changes === 1
+  async beginSubmission(id: string, knownSignature: string | null): Promise<boolean> {
+    const { changes } = await this.#db.query(
+      "UPDATE orders SET state = 'submitting', signature = ? WHERE id = ? AND state = 'ready'",
+      [knownSignature, id],
     )
+    return changes === 1
   }
 
-  markSubmitted(id: string, signature: string): void {
-    this.#db
-      .prepare("UPDATE orders SET state = 'submitted', signature = ? WHERE id = ? AND state = 'submitting'")
-      .run(signature, id)
+  async markSubmitted(id: string, signature: string): Promise<void> {
+    await this.#db.query("UPDATE orders SET state = 'submitted', signature = ? WHERE id = ? AND state = 'submitting'", [
+      signature,
+      id,
+    ])
   }
 
-  markUncertain(id: string): void {
-    this.#db.prepare("UPDATE orders SET state = 'uncertain' WHERE id = ? AND state = 'submitting'").run(id)
+  async markUncertain(id: string): Promise<void> {
+    await this.#db.query("UPDATE orders SET state = 'uncertain' WHERE id = ? AND state = 'submitting'", [id])
   }
 
-  expireIfReady(id: string): void {
-    this.#db.prepare("UPDATE orders SET state = 'expired' WHERE id = ? AND state = 'ready'").run(id)
+  async expireIfReady(id: string): Promise<void> {
+    await this.#db.query("UPDATE orders SET state = 'expired' WHERE id = ? AND state = 'ready'", [id])
   }
 
-  failIfInFlight(id: string): void {
+  async failIfInFlight(id: string): Promise<void> {
     const placeholders = IN_FLIGHT.map(() => '?').join(', ')
-    this.#db
-      .prepare(`UPDATE orders SET state = 'failed' WHERE id = ? AND state IN (${placeholders})`)
-      .run(id, ...IN_FLIGHT)
+    await this.#db.query(`UPDATE orders SET state = 'failed' WHERE id = ? AND state IN (${placeholders})`, [
+      id,
+      ...IN_FLIGHT,
+    ])
   }
 
-  markFinalized(id: string, signature: string): void {
-    this.#db.prepare("UPDATE orders SET state = 'finalized', signature = ? WHERE id = ?").run(signature, id)
+  async markFinalized(id: string, signature: string): Promise<void> {
+    await this.#db.query("UPDATE orders SET state = 'finalized', signature = ? WHERE id = ?", [signature, id])
   }
 
   static isInFlight(state: OrderState): boolean {

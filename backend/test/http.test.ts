@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import type { IncomingMessage } from 'node:http'
 import test from 'node:test'
 import { clientAddress, FixedWindowLimiter } from '../src/http/rateLimit.ts'
-import { openDatabase } from '../src/repositories/database.ts'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDatabase, SCHEMA_VERSION } from '../src/repositories/database.ts'
 import { encodeBase58, SOL, startApp, USDC } from './helpers.ts'
 
 const request = (socket: string, forwarded?: string) =>
@@ -89,10 +92,19 @@ test('a reserve transfer cannot be recorded twice under different terms', async 
   }
 })
 
-test('database migrations are versioned and re-runnable', () => {
-  const db = openDatabase(':memory:')
-  assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 2)
-  const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as { name: string }[]).map((t) => t.name)
-  assert.deepEqual(tables, ['orders', 'payments', 'reserve_transfers'])
-  db.close()
+test('database migrations are versioned and re-runnable', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'paywise-db-'))
+  const path = join(dir, 'db')
+  try {
+    for (let run = 0; run < 2; run++) {
+      const db = openDatabase({ path })
+      const { rows: versions } = await db.query<{ v: number }>('SELECT MAX(version) AS v FROM schema_migrations')
+      assert.equal(versions[0]!.v, SCHEMA_VERSION)
+      const { rows } = await db.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+      assert.deepEqual(rows.map((t) => t.name), ['orders', 'payments', 'reserve_transfers', 'schema_migrations'])
+      await db.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

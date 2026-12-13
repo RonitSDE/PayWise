@@ -8,7 +8,7 @@ import type { ChainReceipt } from './domain/types.ts'
 import { createHttpServer, type Route } from './http/server.ts'
 import { createProviders, type Providers } from './providers/index.ts'
 import { PaymentClaimRepository, ReserveTransferRepository } from './repositories/claimRepositories.ts'
-import { openDatabase } from './repositories/database.ts'
+import { openDatabase, type Database } from './repositories/database.ts'
 import { OrderRepository } from './repositories/orderRepository.ts'
 import { offerRoutes } from './routes/offerRoutes.ts'
 import { paydayRoutes } from './routes/paydayRoutes.ts'
@@ -26,10 +26,16 @@ export interface AppDependencies {
   /** Defaults to the real CoinGecko/Jupiter/RPC clients. Tests pass fakes. */
   providers?: Providers
   log?: (event: Record<string, unknown>) => void
+  /** Defaults to Postgres at config.dbUrl, else SQLite at config.dbPath. */
+  db?: Database
 }
 
-export function createApp({ config, providers = createProviders(config), log }: AppDependencies): Server {
-  const db = openDatabase(config.dbPath)
+export function createApp({
+  config,
+  providers = createProviders(config),
+  log,
+  db = openDatabase({ url: config.dbUrl, path: config.dbPath }),
+}: AppDependencies): Server {
   const paymentClaims = new PaymentClaimRepository<IncomeReceipt>(db)
 
   const offers = createOfferService({ market: providers, swaps: providers })

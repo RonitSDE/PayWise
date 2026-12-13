@@ -29,11 +29,11 @@ export function createReserveService({
   /** Proves a finalized USDC transfer from `owner` to `reserve`. Each transfer can back one set of terms only. */
   async function verifyTransfer(input: { signature: string; owner: string; reserve: string; amount: string }) {
     const terms = JSON.stringify([input.owner, input.reserve, input.amount])
-    const recorded = transfers.find(input.signature)
+    const recorded = await transfers.find(input.signature)
     if (!recorded) {
       const proof = verifyReserveTransfer(await chain.transaction(input.signature), input)
       const receipt: ChainReceipt = { ...proof, signature: input.signature, finality: 'finalized' }
-      const stored = transfers.record(input.signature, terms, receipt)
+      const stored = await transfers.record(input.signature, terms, receipt)
       ensure(stored.terms === terms, 'RESERVE_REPLAY', 'Transfer already recorded with other terms', HttpStatus.Conflict)
       return stored.result
     }

@@ -42,11 +42,11 @@ export const RADAR_SCOPE = 'Latest 12 finalized payer transactions; last 24 hour
 
 export function createRadarService({
   chain,
-  isClaimed = () => false,
+  isClaimed = async () => false,
   clock = Date.now,
 }: {
   chain: Pick<ChainProvider, 'signaturesForAddress' | 'transaction'>
-  isClaimed?: (signature: string, owner: string, mint: string) => boolean
+  isClaimed?: (signature: string, owner: string, mint: string) => boolean | Promise<boolean>
   clock?: () => number
 }) {
   const cache = new TtlCache<string, ScanResult>(RESULT_TTL_MS, 300, clock)
@@ -110,9 +110,10 @@ export function createRadarService({
         () => scan(q, now),
         () => fail('RADAR_BUSY', 'Radar busy; retry shortly', HttpStatus.Unavailable),
       ))
+    const claimed = await Promise.all(result.matches.map((m) => isClaimed(m.signature, q.owner, q.mint)))
     return {
       ...result,
-      matches: result.matches.filter((m) => !isClaimed(m.signature, q.owner, q.mint)),
+      matches: result.matches.filter((_, i) => !claimed[i]),
       scope: RADAR_SCOPE,
     }
   }

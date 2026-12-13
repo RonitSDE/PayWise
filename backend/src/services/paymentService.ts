@@ -42,7 +42,7 @@ export function createPaymentService({
     }
 
     // An exact retry of an accepted claim returns the stored receipt without touching the chain again.
-    const existing = claims.find(input.signature, input.owner, input.mint)
+    const existing = await claims.find(input.signature, input.owner, input.mint)
     if (existing) return owned(existing)
 
     const tx = await chain.transaction(input.signature)
@@ -51,7 +51,7 @@ export function createPaymentService({
       signature: input.signature,
       finality: 'finalized',
     }
-    return owned(claims.claim(input.signature, input.owner, input.mint, claimHash, receipt))
+    return owned(await claims.claim(input.signature, input.owner, input.mint, claimHash, receipt))
   }
 
   return { verifyClaim }
