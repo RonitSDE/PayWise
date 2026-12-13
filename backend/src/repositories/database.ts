@@ -5,7 +5,7 @@
  * Queries use `?` placeholders and SQL both engines accept (ON CONFLICT DO NOTHING, not INSERT OR IGNORE).
  * Migrations are numbered and tracked in schema_migrations. Append to MIGRATIONS; never edit one that has shipped.
  */
-import { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync as SqliteDatabase } from 'node:sqlite'
 import pg from 'pg'
 
 const MIGRATIONS: readonly string[] = [
@@ -49,7 +49,9 @@ export function openDatabase({ url, path }: { url?: string | undefined; path: st
 const TRACKING = 'CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY)'
 
 function openSqlite(path: string): Database {
-  const db = new DatabaseSync(path)
+  // Loaded only when used, so a Postgres deployment never loads (or warns about) the experimental SQLite module.
+  const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite')
+  const db: SqliteDatabase = new DatabaseSync(path)
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;')
   db.exec(TRACKING)
   const { v } = db.prepare('SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations').get() as { v: number }
@@ -83,7 +85,16 @@ const numbered = (sql: string) => {
 }
 
 function openPostgres(url: string): Database {
-  const pool = new pg.Pool({ connectionString: url, max: 5, idleTimeoutMillis: 30_000 })
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: 5,
+    idleTimeoutMillis: 30_000,
+    // Neon can take a few seconds to wake from idle; past that, fail the request instead of hanging it.
+    connectionTimeoutMillis: 10_000,
+    // A stuck query must not hold a connection forever (server-side limit, then client-side backstop).
+    statement_timeout: 10_000,
+    query_timeout: 12_000,
+  })
   // An idle connection dropped by the server (Neon scales to zero) must not crash the process.
   pool.on('error', (error) => console.error(JSON.stringify({ level: 'error', msg: 'postgres pool error', error: error.message })))
 
@@ -121,6 +132,14 @@ function openPostgres(url: string): Database {
 }
 
 /** Resolves once migrations have run; rejects (so startup can fail fast) if the database is unreachable. */
-export async function checkDatabase(db: Database): Promise<void> {
-  await db.query('SELECT 1 AS ok')
+export async function checkDatabase(db: Database, timeoutMs = 15_000): Promise<void> {
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`database did not answer within ${timeoutMs} ms`)), timeoutMs)
+  })
+  try {
+    await Promise.race([db.query('SELECT 1 AS ok'), timeout])
+  } finally {
+    clearTimeout(timer)
+  }
 }

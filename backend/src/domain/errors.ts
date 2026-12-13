@@ -28,6 +28,7 @@ export const HttpStatus = {
   BadRequest: 400,
   Forbidden: 403,
   NotFound: 404,
+  MethodNotAllowed: 405,
   Conflict: 409,
   PayloadTooLarge: 413,
   Unprocessable: 422,

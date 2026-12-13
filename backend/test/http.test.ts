@@ -51,7 +51,10 @@ test('unexpected errors return a generic 500 without internal details', async ()
   try {
     const r = await app.post('/v1/assess', { mint: SOL, quantity: '1' })
     assert.equal(r.status, 500)
-    assert.deepEqual(r.body, { code: 'INTERNAL', message: 'Unexpected error' })
+    assert.equal(r.body.code, 'INTERNAL')
+    assert.equal(r.body.message, 'Unexpected error')
+    assert.match(r.body.requestId, /^[0-9a-f-]{36}$/)
+    assert.doesNotMatch(JSON.stringify(r.body), /secret internal detail/)
     assert.equal((await app.post('/v1/unknown', {})).status, 404)
     assert.equal((await app.post('/v1/plan', [])).status, 400)
   } finally {
@@ -106,5 +109,94 @@ test('database migrations are versioned and re-runnable', async () => {
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('every response carries security headers and a request id; caller ids are accepted only when safe', async () => {
+  const app = await startApp()
+  try {
+    const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`
+    const ok = await fetch(`${base}/health`, { headers: { 'x-request-id': 'trace-123' } })
+    assert.equal(ok.status, 200)
+    assert.equal(ok.headers.get('x-request-id'), 'trace-123')
+    for (const [name, value] of [
+      ['x-content-type-options', 'nosniff'],
+      ['x-frame-options', 'DENY'],
+      ['cache-control', 'no-store'],
+      ['referrer-policy', 'no-referrer'],
+    ])
+      assert.equal(ok.headers.get(name!), value)
+    assert.match(ok.headers.get('content-security-policy')!, /default-src 'none'/)
+    assert.match(ok.headers.get('strict-transport-security')!, /max-age=\d+/)
+
+    const injected = await fetch(`${base}/health`, { headers: { 'x-request-id': 'a b<script>' } })
+    assert.match(injected.headers.get('x-request-id')!, /^[0-9a-f-]{36}$/)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a known path with the wrong method is 405 with Allow; an unknown path is 404', async () => {
+  const app = await startApp()
+  try {
+    const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`
+    const wrong = await fetch(`${base}/v1/assess`)
+    assert.equal(wrong.status, 405)
+    assert.equal(wrong.headers.get('allow'), 'POST')
+    assert.equal(((await wrong.json()) as { code: string }).code, 'METHOD')
+    assert.equal((await fetch(`${base}/v1/nothing`)).status, 404)
+  } finally {
+    await app.close()
+  }
+})
+
+test('health reports the database and turns 503 when it cannot answer', async () => {
+  const app = await startApp()
+  try {
+    const healthy = await app.get('/health')
+    assert.equal(healthy.status, 200)
+    assert.equal(healthy.body.database, 'ok')
+  } finally {
+    await app.close()
+  }
+  const broken = {
+    query: async () => {
+      throw new Error('connection refused')
+    },
+    close: async () => {},
+  }
+  const down = await startApp({}, { db: broken })
+  try {
+    const r = await down.get('/health')
+    assert.equal(r.status, 503)
+    assert.deepEqual([r.body.ok, r.body.database], [false, 'unavailable'])
+    assert.doesNotMatch(JSON.stringify(r.body), /connection refused/)
+  } finally {
+    await down.close()
+  }
+})
+
+test('malformed and hostile bodies are rejected before reaching a service', async () => {
+  const app = await startApp()
+  try {
+    const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`
+    const send = (body: string) => fetch(`${base}/v1/assess`, { method: 'POST', body })
+    assert.equal((await send('{bad')).status, 400)
+    assert.equal((await send('[]')).status, 400)
+    assert.equal((await send('null')).status, 400)
+    const tooLarge = await send('x'.repeat(25_000))
+    assert.equal(tooLarge.status, 413)
+    assert.equal(tooLarge.headers.get('connection'), 'close')
+    assert.equal((await fetch(`${base}/health`)).status, 200) // the next request still works
+    const polluted = await send('{"__proto__":{"admin":true},"mint":"x"}')
+    assert.equal(polluted.status, 400)
+    assert.equal(({} as Record<string, unknown>).admin, undefined)
+    for (const owner of ["' OR 1=1--", '../../etc/passwd', '<script>', 'A'.repeat(200)]) {
+      const r = await app.post('/v1/wallet', { owner })
+      assert.equal(r.status, 400)
+      assert.equal(r.body.code, 'ADDRESS')
+    }
+  } finally {
+    await app.close()
   }
 })

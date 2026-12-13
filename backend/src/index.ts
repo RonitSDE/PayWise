@@ -23,6 +23,16 @@ server.listen(config.port, '0.0.0.0', () =>
   log({ level: 'info', msg: 'PAYWISE API ready', port: config.port, trustProxyHops: config.trustProxyHops }),
 )
 
+// Last-resort logging: record the cause, then exit so the platform restarts a clean process.
+process.on('unhandledRejection', (reason) => {
+  log({ level: 'error', msg: 'unhandled rejection', error: reason instanceof Error ? reason.stack : String(reason) })
+  process.exit(1)
+})
+process.on('uncaughtException', (error) => {
+  log({ level: 'error', msg: 'uncaught exception', error: error.stack })
+  process.exit(1)
+})
+
 for (const signal of ['SIGTERM', 'SIGINT'] as const)
   process.once(signal, () => {
     log({ level: 'info', msg: 'shutting down', signal })

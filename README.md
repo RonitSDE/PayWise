@@ -19,7 +19,7 @@ PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until 
 | Path | What it is |
 |---|---|
 | [`shared/`](shared) | Protocol code used by both the backend and the app: signed-message formats, base58, mints, reserve allocator |
-| [`backend/`](backend) | Node.js 24 API in TypeScript; built-in SQLite; holds every API key |
+| [`backend/`](backend) | Node.js 24 API in TypeScript; Postgres (Neon) in production, SQLite for local runs and tests; holds every API key |
 | [`mobile/`](mobile) | React Native + Expo (SDK 58) app source, overlaid on the official Solana Mobile `expo-web3js-wallet` template |
 | [`scripts/`](scripts) | `bootstrap-android.sh` (template + overlay), `build-release-apk.sh` (signed release APK) |
 | [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md), [release gates](docs/RELEASE-GATES.md), [judging runbook](docs/JUDGING-RUNBOOK.md) |
@@ -36,12 +36,15 @@ Requires Node.js 22.18 or newer (24 recommended; see `.nvmrc`).
 cd backend
 npm ci
 cp .env.example .env        # COINGECKO_API_KEY, JUPITER_API_KEY, SOLANA_RPC_URL, TRUST_PROXY_HOPS
-npm run check               # strict typecheck + 61 tests
+npm run check               # strict typecheck + unit and HTTP tests (SQLite)
 npm run dev                 # http://localhost:8787/health
 npm run validate:live       # read-only checks against the real providers
+TEST_DB_URL=postgresql://… npm run test:postgres   # repository + race tests in a throwaway schema
+npm run smoke -- https://your-api.onrender.com    # post-deploy smoke + security check (read-only)
+npm run audit               # dependency audit (also runs in CI)
 ```
 
-Deploy behind HTTPS with durable storage for the SQLite file. To build the Docker image from the repository root:
+Deploy behind HTTPS with `DB_URL` pointing at Postgres (Neon works on its free tier). `GET /health` checks the database and returns 503 when it cannot answer. To build the Docker image from the repository root:
 
 ```sh
 docker build -f backend/Dockerfile -t paywise-api .
@@ -69,7 +72,8 @@ To build a signed release APK, set `PAYWISE_KEYSTORE_PATH`, `PAYWISE_KEYSTORE_PA
 | `COINGECKO_API_KEY` | backend | CoinGecko Pro on-chain API (sent as `x-cg-pro-api-key`) |
 | `JUPITER_API_KEY` | backend | Jupiter quotes and swaps |
 | `SOLANA_RPC_URL` | backend | Finalized transaction and balance reads |
-| `DB_PATH` | backend | SQLite file on durable storage |
+| `DB_URL` | backend | Postgres connection string (Neon); takes precedence over `DB_PATH` |
+| `DB_PATH` | backend | SQLite file, used only when `DB_URL` is empty (local runs) |
 | `TRUST_PROXY_HOPS` | backend | Reverse proxies in front of the API (0 = socket address) |
 | `API_REQUESTS_PER_MINUTE` / `API_REQUESTS_PER_IP_PER_MINUTE` / `UPSTREAM_REQUESTS_PER_MINUTE` | backend | Request budgets |
 | `EXPO_PUBLIC_API_URL` | app | HTTPS backend URL (built into the APK, so it must be public) |

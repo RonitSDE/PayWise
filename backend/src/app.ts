@@ -5,10 +5,10 @@
 import type { Server } from 'node:http'
 import type { AppConfig } from './config/config.ts'
 import type { ChainReceipt } from './domain/types.ts'
-import { createHttpServer, type Route } from './http/server.ts'
+import { createHttpServer, Reply, type Route } from './http/server.ts'
 import { createProviders, type Providers } from './providers/index.ts'
 import { PaymentClaimRepository, ReserveTransferRepository } from './repositories/claimRepositories.ts'
-import { openDatabase, type Database } from './repositories/database.ts'
+import { checkDatabase, openDatabase, type Database } from './repositories/database.ts'
 import { OrderRepository } from './repositories/orderRepository.ts'
 import { offerRoutes } from './routes/offerRoutes.ts'
 import { paydayRoutes } from './routes/paydayRoutes.ts'
@@ -52,11 +52,20 @@ export function createApp({
     method: 'GET',
     path: '/health',
     unmetered: true,
-    handler: () => ({
-      ok: true,
-      configured: Boolean(config.coingeckoApiKey && config.jupiterApiKey),
-      network: 'mainnet-beta',
-    }),
+    // Liveness and readiness in one: 503 when the database cannot answer, so the platform stops routing here.
+    handler: async () => {
+      const database = await checkDatabase(db, 5_000).then(
+        () => 'ok' as const,
+        () => 'unavailable' as const,
+      )
+      const body = {
+        ok: database === 'ok',
+        configured: Boolean(config.coingeckoApiKey && config.jupiterApiKey),
+        database,
+        network: 'mainnet-beta',
+      }
+      return database === 'ok' ? body : new Reply(503, body)
+    },
   }
 
   const server = createHttpServer({

@@ -12,7 +12,10 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
-    "validate:live": "node --env-file=.env scripts/validate-live.ts"
+    "validate:live": "node --env-file=.env scripts/validate-live.ts",
+    "smoke": "node scripts/smoke.ts",
+    "test:postgres": "node --test test/postgres.test.ts",
+    "audit": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "@solana-mobile/skr-genesis-token": "1.0.1",

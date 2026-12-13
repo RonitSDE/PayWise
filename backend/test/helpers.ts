@@ -3,6 +3,7 @@ import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { encodeBase58 } from '../../shared/base58.ts'
+import type { Database } from '../src/repositories/database.ts'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config/config.ts'
 import type { Providers } from '../src/providers/types.ts'
@@ -41,9 +42,13 @@ export interface RunningApp {
 
 export async function startApp(
   providers: Partial<Providers> = {},
-  { dbPath = ':memory:', env = {} }: { dbPath?: string; env?: Record<string, string> } = {},
+  { dbPath = ':memory:', env = {}, db }: { dbPath?: string; env?: Record<string, string>; db?: Database } = {},
 ): Promise<RunningApp> {
-  const server = createApp({ config: loadConfig({ DB_PATH: dbPath, ...env }), providers: fakeProviders(providers) })
+  const server = createApp({
+    config: loadConfig({ DB_PATH: dbPath, ...env }),
+    providers: fakeProviders(providers),
+    ...(db ? { db } : {}),
+  })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const send = async (path: string, init?: RequestInit) => {
