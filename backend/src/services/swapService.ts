@@ -7,7 +7,7 @@
  * transaction id is unknown until it lands; those orders are reconciled against the owner's finalized history.
  */
 import { randomUUID } from 'node:crypto'
-import { SOL_MINT } from '../../../shared/constants.ts'
+import { SOL_MINT, type SolanaNetwork } from '../../../shared/constants.ts'
 import { encodeBase58 } from '../../../shared/base58.ts'
 import { DEFAULT_MAX_SOL_OVERHEAD, verifySwapSettlement } from '../chain/verification.ts'
 import { assertSignedBy, parseWireTransaction } from '../chain/wire.ts'
@@ -43,11 +43,13 @@ export function createSwapService({
   swaps,
   chain,
   orders,
+  network = 'mainnet-beta',
 }: {
   offers: Pick<OfferService, 'evaluate'>
   swaps: Pick<SwapProvider, 'execute'>
   chain: Pick<ChainProvider, 'transaction' | 'rawTransaction' | 'blockHeight' | 'signatureStatus' | 'signaturesForAddress'>
   orders: OrderRepository
+  network?: SolanaNetwork
 }) {
   async function validUntil(quoted: unknown): Promise<number | undefined> {
     const height = Number(quoted)
@@ -117,6 +119,12 @@ export function createSwapService({
   }
 
   async function createOrder(input: OfferInput & { owner: string; approvedMinimum: unknown }) {
+    ensure(
+      network === 'mainnet-beta',
+      'NETWORK',
+      'Converting to USDC uses Jupiter, which runs on mainnet only. On devnet, test with a USDC offer.',
+      HttpStatus.Conflict,
+    )
     const evaluation = await offers.evaluate(input, input.owner)
     ensure(
       evaluation.assessment.allowed &&

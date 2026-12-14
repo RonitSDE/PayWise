@@ -10,7 +10,8 @@ interface RawTokenAccount {
   account?: { data?: { parsed?: { info?: { owner?: string; mint?: string; tokenAmount?: { amount?: string } } } } }
 }
 
-export function createSolanaRpcClient(url: string, upstream: UpstreamClient): ChainProvider {
+/** `usdcMint` is the USDC that exists on the RPC's network (mainnet or devnet). */
+export function createSolanaRpcClient(url: string, upstream: UpstreamClient, usdcMint = USDC_MINT): ChainProvider {
   async function call<T>(method: string, params: unknown[]): Promise<T> {
     const response = await upstream.json<{ result?: T; error?: unknown }>(url, {
       method: 'POST',
@@ -43,13 +44,13 @@ export function createSolanaRpcClient(url: string, upstream: UpstreamClient): Ch
     solanaAddress(owner)
     const result = await call<{ value?: RawTokenAccount[]; context?: { slot?: number } }>('getTokenAccountsByOwner', [
       owner,
-      { mint: USDC_MINT },
+      { mint: usdcMint },
       { encoding: 'jsonParsed', commitment: 'finalized' },
     ])
     ensure(Array.isArray(result?.value), 'RPC', 'Balance unavailable', HttpStatus.BadGateway)
     const amount = result.value.reduce((sum, row) => {
       const info = row.account?.data?.parsed?.info
-      ensure(info?.owner === owner && info.mint === USDC_MINT, 'RPC', 'Unexpected token account', HttpStatus.BadGateway)
+      ensure(info?.owner === owner && info.mint === usdcMint, 'RPC', 'Unexpected token account', HttpStatus.BadGateway)
       return sum + atomicAmount(info.tokenAmount?.amount, { allowZero: true })
     }, 0n)
     return { amount: String(amount), slot: result.context?.slot }

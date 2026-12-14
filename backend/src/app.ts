@@ -3,6 +3,7 @@
  * which is what lets tests swap providers and storage without touching production code.
  */
 import type { Server } from 'node:http'
+import { usdcMintOn } from '../../shared/constants.ts'
 import type { AppConfig } from './config/config.ts'
 import type { ChainReceipt } from './domain/types.ts'
 import { createHttpServer, Reply, type Route } from './http/server.ts'
@@ -41,10 +42,20 @@ export function createApp({
   const offers = createOfferService({ market: providers, swaps: providers })
   const services = {
     offers,
-    payments: createPaymentService({ chain: providers, claims: paymentClaims }),
+    payments: createPaymentService({ chain: providers, claims: paymentClaims, network: config.solanaNetwork }),
     radar: createRadarService({ chain: providers, isClaimed: (...key) => paymentClaims.isClaimed(...key) }),
-    swaps: createSwapService({ offers, swaps: providers, chain: providers, orders: new OrderRepository(db) }),
-    reserve: createReserveService({ chain: providers, transfers: new ReserveTransferRepository<ChainReceipt>(db) }),
+    swaps: createSwapService({
+      offers,
+      swaps: providers,
+      chain: providers,
+      orders: new OrderRepository(db),
+      network: config.solanaNetwork,
+    }),
+    reserve: createReserveService({
+      chain: providers,
+      transfers: new ReserveTransferRepository<ChainReceipt>(db),
+      usdcMint: usdcMintOn(config.solanaNetwork),
+    }),
     seeker: createSeekerService({ seeker: providers }),
   }
 
@@ -62,7 +73,7 @@ export function createApp({
         ok: database === 'ok',
         configured: Boolean(config.coingeckoApiKey && config.jupiterApiKey),
         database,
-        network: 'mainnet-beta',
+        network: config.solanaNetwork,
       }
       return database === 'ok' ? body : new Reply(503, body)
     },

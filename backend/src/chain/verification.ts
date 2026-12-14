@@ -155,17 +155,17 @@ export function verifyIncome(
 
 export function verifyReserveTransfer(
   tx: ParsedTransaction | null | undefined,
-  { owner, reserve, amount }: { owner: string; reserve: string; amount: string },
+  { owner, reserve, amount, usdcMint = USDC_MINT }: { owner: string; reserve: string; amount: string; usdcMint?: string },
 ): ChainProof {
   requireSuccess(tx)
   ensure(owner !== reserve && isSigner(tx, owner), 'RESERVE_SIGNER', 'Source wallet must sign')
   const expected = atomicAmount(amount)
   ensure(
-    balanceDelta(tx, reserve, USDC_MINT) === expected && balanceDelta(tx, owner, USDC_MINT) === -expected,
+    balanceDelta(tx, reserve, usdcMint) === expected && balanceDelta(tx, owner, usdcMint) === -expected,
     'RESERVE_AMOUNT',
     'USDC balance changes do not match transfer',
   )
-  requireDirectTransfer(tx, owner, reserve, USDC_MINT, amount)
+  requireDirectTransfer(tx, owner, reserve, usdcMint, amount)
   return proof(tx, amount)
 }
 

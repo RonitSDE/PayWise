@@ -2,6 +2,7 @@
  * Verified income. The recipient signs a claim that binds the transfer to a device-held secret; the first valid
  * claim for (signature, owner, mint) wins and later different claims get 409, so one payment is counted once.
  */
+import { settlementMint, type SolanaNetwork } from '../../../shared/constants.ts'
 import { SignedMessage } from '../../../shared/messages.ts'
 import { verifyIncome } from '../chain/verification.ts'
 import { requireWalletSignature, sha256Hex } from '../crypto/signatures.ts'
@@ -25,9 +26,11 @@ export type IncomeReceipt = ChainReceipt & { kind: string }
 export function createPaymentService({
   chain,
   claims,
+  network = 'mainnet-beta',
 }: {
   chain: Pick<ChainProvider, 'transaction'>
   claims: PaymentClaimRepository<IncomeReceipt>
+  network?: SolanaNetwork
 }) {
   async function verifyClaim(input: PaymentClaimInput): Promise<IncomeReceipt> {
     const message = SignedMessage.paymentClaim(input)
@@ -47,7 +50,8 @@ export function createPaymentService({
 
     const tx = await chain.transaction(input.signature)
     const receipt: IncomeReceipt = {
-      ...verifyIncome(tx, input),
+      // The claim names the offer's mint; on devnet a USDC offer settles in devnet USDC.
+      ...verifyIncome(tx, { ...input, mint: settlementMint(network, input.mint) }),
       signature: input.signature,
       finality: 'finalized',
     }
