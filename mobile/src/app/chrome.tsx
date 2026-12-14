@@ -2,6 +2,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { env } from '../config/env'
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel'
 import { BrandMark, Icon, type IconName } from '../components/ui'
 import { shorten } from '../domain/format'
@@ -26,6 +27,11 @@ export function Header({ now }: { now: number }) {
         <Text style={styles.brand}>PayWise</Text>
       </View>
       <View style={styles.brandRow}>
+        {env.isDevnet && (
+          <View style={[styles.pill, { borderColor: colors.warning }]}>
+            <Text style={[styles.pillText, { color: colors.warning }]}>DEVNET</Text>
+          </View>
+        )}
         {(IS_SEEKER_DEVICE || seekerVerified) && (
           <View style={[styles.pill, { borderColor: alpha(colors.accent, '66') }]}>
             <Text style={[styles.pillText, { color: colors.accent }]}>{seekerVerified ? 'Seeker ✓' : 'Seeker'}</Text>

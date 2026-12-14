@@ -7,6 +7,7 @@
 #   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
 #   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 730, from app.config.js)
 #   PAYWISE_ARM64_ONLY=1       optional; build for arm64-v8a only (Seeker and modern phones), about a third the size
+#   EXPO_PUBLIC_SOLANA_NETWORK=devnet  optional; a devnet test build (point EXPO_PUBLIC_API_URL at a devnet backend)
 # Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,7 +46,8 @@ if grep -qi "Android Debug" <<<"$CERTS"; then fail "APK is signed with the debug
 
 mkdir -p "$ROOT/dist"
 VERSION="$(node -p "require('./package.json').version")"
-SUFFIX=""; [[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]] && SUFFIX="-arm64"
+SUFFIX=""; [[ "${EXPO_PUBLIC_SOLANA_NETWORK:-}" == "devnet" ]] && SUFFIX="-devnet"
+[[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]] && SUFFIX="$SUFFIX-arm64"
 OUT="$ROOT/dist/PAYWISE-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT"
 (cd "$ROOT/dist" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")

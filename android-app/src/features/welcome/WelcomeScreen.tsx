@@ -3,6 +3,7 @@ import React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandMark, Button, Icon, type IconName, Small } from '../../components/ui'
+import { env } from '../../config/env'
 import { DiagnosticsPanel } from '../../components/DiagnosticsPanel'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { journeyStore } from '../../services/storage/journeyStore'
@@ -49,6 +50,9 @@ export function WelcomeScreen({ preview }: { preview(): void }) {
       >
         <View style={{ gap: 16 }}>
           <BrandMark size={56} />
+          {env.isDevnet && (
+            <Text style={[text.label, { color: colors.warning }]}>Devnet test build · no real funds</Text>
+          )}
           <Text style={text.hero}>Get paid in crypto without guessing what it's worth.</Text>
           <Text style={[text.body, { color: colors.muted }]}>
             PayWise checks the real selling price of a Solana token payment, so you know what you'll actually take home.

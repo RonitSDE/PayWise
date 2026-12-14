@@ -111,18 +111,41 @@ The backend is already live. These steps take the signed APK to the Solana dApp 
 10. **Submit to the dApp Store.** At [publish.solanamobile.com](https://publish.solanamobile.com), connect the publisher wallet, create the app, upload the APK, icon, screenshots and description, then submit for review.
 11. **Hand over.** Send the reviewer the repository link, the release link, the video link, the Solscan links and [docs/evidence/validate-live-v0.7.2.json](docs/evidence/validate-live-v0.7.2.json).
 
+## Testing on devnet
+
+A devnet build runs the full wallet flow with free test funds. It needs its own backend, because one backend serves one network.
+
+| Step | Works on devnet |
+|---|---|
+| Check an offer (CoinGecko and Jupiter prices) | Yes. Prices are mainnet market data |
+| Connect wallet, sign terms | Yes |
+| Get paid in SOL or USDC | Yes. USDC is Circle's devnet USDC `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
+| Convert to USDC | No. Jupiter runs on mainnet only; the backend answers 409 `NETWORK` |
+| Set aside USDC for bills | Yes, with devnet USDC |
+
+To test the full path on devnet, use a **USDC** offer: it needs no conversion.
+
+1. On Render, create a second web service from this repo with the same settings and environment as the live one, plus `SOLANA_NETWORK=devnet`. Use a separate Neon database or branch so devnet records stay apart.
+2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.3-devnet-arm64.apk`.
+3. In Phantom: Settings → Developer Settings → Testnet Mode **on**, network **Solana Devnet**.
+4. Fund the wallets: devnet SOL from [faucet.solana.com](https://faucet.solana.com), devnet USDC from [faucet.circle.com](https://faucet.circle.com).
+
+The devnet APK uses the same package name, so it replaces the mainnet app on the phone. Reinstall the mainnet APK before recording the submission video.
+
 ## Configuration
 
 | Variable | Where | Purpose |
 |---|---|---|
 | `COINGECKO_API_KEY` | backend | CoinGecko Pro on-chain API (sent as `x-cg-pro-api-key`) |
 | `JUPITER_API_KEY` | backend | Jupiter quotes and swaps |
-| `SOLANA_RPC_URL` | backend | Finalized transaction and balance reads |
+| `SOLANA_NETWORK` | backend | `mainnet-beta` (default) or `devnet` for testing. Devnet uses Circle's devnet USDC and refuses Jupiter conversion |
+| `SOLANA_RPC_URL` | backend | Finalized transaction and balance reads (defaults to the network's public RPC) |
 | `DB_URL` | backend | Postgres connection string (Neon); takes precedence over `DB_PATH` |
 | `DB_PATH` | backend | SQLite file, used only when `DB_URL` is empty (local runs) |
 | `TRUST_PROXY_HOPS` | backend | Reverse proxies in front of the API (0 = socket address) |
 | `API_REQUESTS_PER_MINUTE` / `API_REQUESTS_PER_IP_PER_MINUTE` / `UPSTREAM_REQUESTS_PER_MINUTE` | backend | Request budgets |
 | `EXPO_PUBLIC_API_URL` | app | HTTPS backend URL (built into the APK, so it must be public) |
+| `EXPO_PUBLIC_SOLANA_NETWORK` | app | `mainnet-beta` (default) or `devnet`; must match the backend. Devnet builds show a DEVNET badge |
 | `EXPO_PUBLIC_SOLANA_RPC_URL` | app | Public RPC for client reads and sending the reserve transfer |
 | `EXPO_PUBLIC_DAPP_URL` | app | Seeker Connect identity URI (defaults to the API URL) |
 | `EXPO_PUBLIC_ENABLE_SEEKER_CONNECT` | app | Set to `0` to use Mobile Wallet Adapter only |

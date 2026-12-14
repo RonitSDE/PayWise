@@ -1,11 +1,12 @@
-/** Legacy SPL Token only. Keep the reserve path restricted to the canonical USDC mint and six decimals. */
+/** Legacy SPL Token only. Keep the reserve path restricted to the canonical USDC mint (per network) and six decimals. */
 import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js'
 import { Buffer } from 'buffer'
-import { USDC_MINT, USDC_DECIMALS } from '../../shared/constants'
+import { env } from '../../config/env'
+import { USDC_DECIMALS, usdcMintOn } from '../../shared/constants'
 
 const token = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
 const associated = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL')
-const mint = new PublicKey(USDC_MINT)
+const mint = new PublicKey(usdcMintOn(env.network))
 const key = (pubkey: PublicKey, isWritable = false, isSigner = false) => ({ pubkey, isWritable, isSigner })
 
 function account(owner: PublicKey) {

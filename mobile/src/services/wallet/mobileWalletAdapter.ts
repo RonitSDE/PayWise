@@ -8,7 +8,7 @@ import type { WalletSigner } from './types'
 
 /** Wallets such as Phantom show the dapp's name and domain in the connect prompt; without a uri some never show it. */
 const IDENTITY = { name: 'PayWise', uri: env.dappUrl || env.apiUrl || undefined }
-const CHAIN = 'solana:mainnet'
+const CHAIN = env.isDevnet ? 'solana:devnet' : 'solana:mainnet'
 
 /** Authorizes the session and, when `expected` is given, refuses to continue if the wallet switched accounts. */
 async function authorize(wallet: Web3MobileWallet, expected?: string): Promise<PublicKey> {
