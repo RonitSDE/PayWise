@@ -1,20 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
-      <stop offset="0" stop-color="#123A2E"/><stop offset="1" stop-color="#07130F"/>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#12402F"/><stop offset="1" stop-color="#0B1B16"/>
     </radialGradient>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3CF2A6"/><stop offset="1" stop-color="#14C8E6"/>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12E6B0"/><stop offset="1" stop-color="#05D0E2"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <!-- shield -->
-  <path d="M512 232 L732 300 V500 C732 642 640 742 512 792 C384 742 292 642 292 500 V300 Z"
-        fill="none" stroke="url(#g)" stroke-width="34" stroke-linejoin="round"/>
-  <!-- P -->
-  <path d="M436 676 V372 H548 C610 372 650 410 650 466 C650 522 610 560 548 560 H436"
-        fill="none" stroke="url(#g)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- check in the bowl -->
-  <path d="M500 466 L534 500 L590 438" fill="none" stroke="#EafFF6" stroke-width="26"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="url(#g)" fill-rule="evenodd" d="M325 265 H542 C665 265 735 325 735 426 C735 527 665 587 542 587 H454 V760 H325 Z M454 357 V495 H526 C574 495 602 470 602 426 C602 382 574 357 526 357 Z"/>
 </svg>

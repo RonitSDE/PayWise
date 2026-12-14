@@ -1,6 +1,6 @@
 /** Small presentational building blocks. No state, no side effects beyond the callbacks they receive. */
 import React, { useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { alpha, colors, elevation, layout, radius, text } from '../theme/theme'
 
@@ -154,13 +154,11 @@ export function Bullets({ items, color = colors.warning }: { items: string[]; co
   )
 }
 
-/** Brand square: the shield-check mark from the app icon. */
+const LOGO = require('../../assets-paywise/icon.png')
+
+/** Brand square: the PayWise app icon. */
 export function BrandMark({ size = 34 }: { size?: number }) {
-  return (
-    <View style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.28 }]}>
-      <Ionicons name="shield-checkmark" size={size * 0.58} color={colors.brandMark} />
-    </View>
-  )
+  return <Image source={LOGO} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size * 0.24 }} />
 }
 
 /** CoinGecko attribution guide: "Powered by CoinGecko API" linked to coingecko.com/en/api/ wherever its data shows. */
@@ -243,5 +241,4 @@ const styles = StyleSheet.create({
   },
   pillActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   pillText: { color: colors.ink, fontWeight: '600', fontSize: 14 },
-  brandMark: { backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
 })

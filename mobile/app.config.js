@@ -6,7 +6,7 @@ const VERSION = '0.7.3'
 const DEFAULT_VERSION_CODE = 730
 
 /** Plugins this file configures itself; the template's copies are dropped to avoid duplicates. */
-const MANAGED_PLUGINS = ['expo-router', 'expo-camera', 'expo-notifications']
+const MANAGED_PLUGINS = ['expo-router', 'expo-camera', 'expo-notifications', 'expo-splash-screen']
 const pluginName = (plugin) => (Array.isArray(plugin) ? plugin[0] : plugin)
 
 module.exports = ({ config }) => ({
@@ -27,6 +27,10 @@ module.exports = ({ config }) => ({
   },
   plugins: [
     ...(config.plugins || []).filter((plugin) => !MANAGED_PLUGINS.includes(pluginName(plugin))),
+    [
+      'expo-splash-screen',
+      { image: './assets-paywise/splash.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#0B1B16', dark: { image: './assets-paywise/splash.png', backgroundColor: '#0B1B16' } },
+    ],
     ['expo-camera', { cameraPermission: 'Scan a PAYWISE offer QR code.', recordAudioAndroid: false }],
     ['expo-notifications', { color: '#0A8F62' }],
     ...(process.env.PAYWISE_ENABLE_WIDGET === '1' ? ['./widget/withPaywiseWidget'] : []),
