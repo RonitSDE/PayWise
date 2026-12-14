@@ -12,7 +12,7 @@ Check → Sign terms → Receive → Verify → Convert to USDC → Reserve for 
 
 PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until the user approves it in their wallet.
 
-> **APK:** `<link>` · **Demo video:** `<link>` · **Backend:** [paywise-8zvi.onrender.com](https://paywise-8zvi.onrender.com/health) · **Commit:** `<sha>`
+> **APK:** `<link>` · **Demo video:** `<link>` · **Backend:** [paywise-8zvi.onrender.com](https://paywise-8zvi.onrender.com/health) · **Commit:** `6cf9356` · **APK SHA-256:** `babd95ac…3e91a2` ([build record](docs/evidence/apk-v0.7.2.md))
 
 ## Repository
 

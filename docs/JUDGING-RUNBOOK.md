@@ -17,10 +17,10 @@
 170–180: “PAYWISE. Know what you earn. Reserve what you need. Keep control of the rest.”
 
 ## Evidence checklist (fill from real runs)
-- Commit SHA / public repository: PENDING
-- Installable APK URL / SHA256: PENDING
+- Commit SHA / public repository: `6cf9356` · https://github.com/RonitSDE/PayWise
+- Installable APK URL / SHA256: URL PENDING · SHA-256 `babd95ac9caa6d1a68b96a4aa54579206b0f8380e88e085e6ddab2787c3e91a2` ([build record](evidence/apk-v0.7.2.md))
 - Android model / OS / wallet / versions: PENDING
-- Backend URL, health and provider validation: PENDING
+- Backend URL, health and provider validation: https://paywise-8zvi.onrender.com/health (`ok`, `configured`, `database: ok`) · [validate:live output](evidence/validate-live-v0.7.2.json)
 - Incoming transfer signature/slot: PENDING
 - Claim authorization/replay rejection evidence: PENDING
 - Swap signature/slot/actual proceeds: PENDING
