@@ -42,7 +42,10 @@ SIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 |
 [[ -n "$SIGNER" ]] || fail "apksigner not found. Set ANDROID_HOME to your Android SDK."
 CERTS="$("$SIGNER" verify --print-certs "$APK")"
 echo "$CERTS"
-grep -Fqi "Signer #1 certificate SHA-256 digest: 87cb5f0099e13509b6932bbd74fa7699dcf624937d3af7b2471a4ef6718d6fa0" <<<"$CERTS" || fail "Unexpected release certificate. Check the 0.7.2 signing identity."
+# apksigner prints "Signer #1 certificate ..." or, from build-tools 37, "V2 Signer: certificate ...". Every signer must be the release key.
+RELEASE_CERT="87cb5f0099e13509b6932bbd74fa7699dcf624937d3af7b2471a4ef6718d6fa0"
+DIGESTS="$(grep -Ei "certificate SHA-256 digest:" <<<"$CERTS" | awk '{print tolower($NF)}' | sort -u)"
+[[ "$DIGESTS" == "$RELEASE_CERT" ]] || fail "Unexpected release certificate. Check the 0.7.2 signing identity."
 if grep -qi "Android Debug" <<<"$CERTS"; then fail "APK is signed with the debug key"; fi
 
 mkdir -p "$ROOT/dist"
