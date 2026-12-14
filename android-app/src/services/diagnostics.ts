@@ -26,6 +26,18 @@ export function describeError(error: unknown): string {
   return parts.filter(Boolean).join(' | ')
 }
 
+/** Plain-language reading of common Mobile Wallet Adapter failures, logged next to the raw error. */
+export function walletHint(error: unknown): string | undefined {
+  const text = `${String((error as { code?: unknown })?.code ?? '')} ${String((error as { message?: unknown })?.message ?? '')}`
+  if (/Session not established/i.test(text) && /cancel/i.test(text))
+    return 'The wallet app opened but never connected back to PayWise. Unlock the wallet before connecting, update it, check it opens Solana wallet links by default, or try another wallet.'
+  if (/Session not established/i.test(text)) return 'No wallet answered in time. Open the wallet app once, then try again.'
+  if (/no installed wallet|ActivityNotFound|No Activity found/i.test(text)) return 'No app on this phone handles Solana wallet requests.'
+  if (/declined|rejected|cancelled/i.test(text)) return 'The wallet refused or the request was cancelled inside the wallet.'
+  if (/timeout/i.test(text)) return 'The wallet connected but did not answer the request in time.'
+  return undefined
+}
+
 export const diagnostics = {
   entries: (): readonly LogEntry[] => entries,
   text: () => entries.map((entry) => `${entry.at} ${entry.message}`).join('\n'),

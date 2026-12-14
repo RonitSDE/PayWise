@@ -2,7 +2,8 @@
 import { PublicKey } from '@solana/web3.js'
 import { transact, type Web3MobileWallet } from '@solana-mobile/mobile-wallet-adapter-protocol-web3js'
 import { env } from '../../config/env'
-import { describeError, logEvent } from '../diagnostics'
+import { deviceSummary, watchAppState } from '../deviceDiagnostics'
+import { describeError, logEvent, walletHint } from '../diagnostics'
 import { fromBase64, toBase64 } from './bytes'
 import type { WalletSigner } from './types'
 
@@ -25,13 +26,22 @@ async function authorize(wallet: Web3MobileWallet, expected?: string): Promise<P
 
 /** Runs one wallet session and records where it failed, with the wallet's raw error. */
 async function session<T>(label: string, task: (wallet: Web3MobileWallet) => Promise<T>): Promise<T> {
+  watchAppState()
+  const started = Date.now()
+  const elapsed = () => `${Date.now() - started} ms`
+  logEvent(`wallet: ${label}: ${deviceSummary({ network: env.network, chain: CHAIN, identity: IDENTITY.uri ?? 'none' })}`)
   logEvent(`wallet: ${label}: opening wallet app`)
   try {
-    const result = await transact(task)
-    logEvent(`wallet: ${label}: done`)
+    const result = await transact(async (wallet) => {
+      logEvent(`wallet: ${label}: wallet connected back after ${elapsed()}`)
+      return await task(wallet)
+    })
+    logEvent(`wallet: ${label}: done after ${elapsed()}`)
     return result
   } catch (error) {
-    logEvent(`wallet: ${label}: failed ${describeError(error)}`)
+    logEvent(`wallet: ${label}: failed after ${elapsed()} ${describeError(error)}`)
+    const hint = walletHint(error)
+    if (hint) logEvent(`hint: ${hint}`)
     throw error
   }
 }
