@@ -93,8 +93,10 @@ export function TabBar() {
             onPress={() => update({ tab: tab.id })}
             style={styles.navItem}
           >
-            <Icon name={selected ? tab.activeIcon : tab.icon} size={23} color={color} />
-            <Text style={{ fontSize: 12, fontWeight: selected ? '700' : '500', color }}>{tab.title}</Text>
+            <View style={[styles.navIcon, selected && styles.navIconActive]}>
+              <Icon name={selected ? tab.activeIcon : tab.icon} size={22} color={color} />
+            </View>
+            <Text style={{ fontSize: 11.5, fontWeight: selected ? '700' : '500', color }}>{tab.title}</Text>
           </Pressable>
         )
       })}
@@ -140,8 +142,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.raised,
-    paddingVertical: 10,
+    backgroundColor: colors.soft,
+    borderTopWidth: 1,
+    borderColor: alpha(colors.accent, '22'),
+    paddingVertical: 11,
     paddingHorizontal: 20,
   },
   nav: {
@@ -150,6 +154,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
     paddingTop: 8,
+    paddingHorizontal: 6,
   },
-  navItem: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4, minHeight: 48 },
+  navItem: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 2, minHeight: 52 },
+  navIcon: { paddingHorizontal: 16, paddingVertical: 4, borderRadius: radius.pill },
+  navIconActive: { backgroundColor: colors.soft },
 })

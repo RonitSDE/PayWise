@@ -1,6 +1,6 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors } from '../theme/theme'
+import { colors, elevation } from '../theme/theme'
 
 export interface Step {
   label: string
@@ -19,6 +19,9 @@ export function Stepper({ steps }: { steps: Step[] }) {
         const isCurrent = i === current
         return (
           <View key={step.label} style={styles.step}>
+            {i > 0 && (
+              <View style={[styles.connector, steps[i - 1]!.done && { backgroundColor: colors.accent }]} />
+            )}
             <View
               style={[
                 styles.dot,
@@ -47,8 +50,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 18,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    ...elevation,
   },
+  connector: { position: 'absolute', top: 13, right: '50%', left: '-50%', height: 2, backgroundColor: colors.line },
   step: { flex: 1, alignItems: 'center', gap: 6 },
   dot: {
     width: 26,
@@ -56,6 +61,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     borderWidth: 1.5,
     borderColor: colors.line,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

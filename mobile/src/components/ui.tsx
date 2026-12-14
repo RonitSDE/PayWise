@@ -1,8 +1,8 @@
 /** Small presentational building blocks. No state, no side effects beyond the callbacks they receive. */
-import React from 'react'
+import React, { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { alpha, colors, layout, radius, text } from '../theme/theme'
+import { alpha, colors, elevation, layout, radius, text } from '../theme/theme'
 
 export function Label({ children }: React.PropsWithChildren) {
   return <Text style={text.label}>{children}</Text>
@@ -19,8 +19,10 @@ export function Small({ children, style }: React.PropsWithChildren<{ style?: Sty
 /** Screen headline with an optional one-line explanation. */
 export function ScreenTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={text.title}>{title}</Text>
+    <View style={{ gap: 6, paddingTop: 4 }}>
+      <Text style={text.title} accessibilityRole="header">
+        {title}
+      </Text>
       {subtitle ? <Text style={[text.body, { color: colors.muted }]}>{subtitle}</Text> : null}
     </View>
   )
@@ -71,11 +73,14 @@ interface FieldProps {
 }
 
 export function Field({ label, value, onChangeText, placeholder = '', numeric = false, editable = true }: FieldProps) {
+  const [focused, setFocused] = useState(false)
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <Label>{label}</Label>
       <TextInput
-        style={[styles.input, !editable && { opacity: 0.6 }]}
+        style={[styles.input, focused && styles.inputFocused, !editable && { opacity: 0.6 }]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -93,7 +98,7 @@ export function Field({ label, value, onChangeText, placeholder = '', numeric = 
 /** A label/value row. */
 export function Line({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <View style={layout.row}>
+    <View style={[layout.row, { paddingVertical: 2 }]}>
       <Text style={text.muted}>{label}</Text>
       <Text style={[text.value, tone ? { color: tone } : null]}>{value}</Text>
     </View>
@@ -102,7 +107,7 @@ export function Line({ label, value, tone }: { label: string; value: string; ton
 
 export function Chip({ label, color = colors.accent }: { label: string; color?: string }) {
   return (
-    <View style={[styles.chip, { borderColor: alpha(color, '55') }]}>
+    <View style={[styles.chip, { borderColor: alpha(color, '40'), backgroundColor: alpha(color, '12') }]}>
       <Text style={[styles.chipText, { color }]}>{label}</Text>
     </View>
   )
@@ -140,9 +145,10 @@ export function Bullets({ items, color = colors.warning }: { items: string[]; co
   return (
     <>
       {items.map((item) => (
-        <Text key={item} style={{ color, fontSize: 13 }}>
-          {'\u2022'} {item}
-        </Text>
+        <View key={item} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: color, marginTop: 7 }} />
+          <Text style={{ color, fontSize: 13, lineHeight: 19, flex: 1 }}>{item}</Text>
+        </View>
       ))}
     </>
   )
@@ -160,16 +166,28 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 /** CoinGecko attribution guide: "Powered by CoinGecko API" linked to coingecko.com/en/api/ wherever its data shows. */
 export function CoinGeckoAttribution() {
   return (
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.coingecko.com/en/api/')}>
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={8}
+      onPress={() => Linking.openURL('https://www.coingecko.com/en/api/')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+    >
       <Text style={text.link}>Powered by CoinGecko API</Text>
+      <Ionicons name="open-outline" size={13} color={colors.accent} />
     </Pressable>
   )
 }
 
 export function ExternalLink({ label, url }: { label: string; url: string }) {
   return (
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)}>
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={8}
+      onPress={() => Linking.openURL(url)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+    >
       <Text style={text.link}>{label}</Text>
+      <Ionicons name="open-outline" size={13} color={colors.accent} />
     </Pressable>
   )
 }
@@ -188,28 +206,30 @@ const styles = StyleSheet.create({
   },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   disabled: { opacity: 0.38 },
-  pressed: { opacity: 0.78 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   buttonText: { fontSize: 15, fontWeight: '700', color: colors.onAccent, textAlign: 'center' },
   input: {
     minHeight: 48,
     borderColor: colors.line,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.input,
     paddingHorizontal: 14,
     paddingVertical: 12,
     backgroundColor: colors.bg,
     color: colors.ink,
     fontSize: 16,
   },
+  inputFocused: { borderColor: colors.accent, backgroundColor: colors.surface },
   chip: { borderWidth: 1, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10 },
-  chipText: { fontSize: 12, fontWeight: '700' },
+  chipText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: radius.card,
-    padding: 18,
+    padding: 20,
     gap: 14,
+    ...elevation,
   },
   pill: {
     borderWidth: 1,
