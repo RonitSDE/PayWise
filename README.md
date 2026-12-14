@@ -113,6 +113,16 @@ A devnet build runs the full wallet flow with free test funds. It needs its own 
 
 To test the full path on devnet, use a **USDC** offer: it needs no conversion.
 
+**Sample devnet run (15 December 2026).** A 2 SOL offer was checked and its terms signed in the app, then a separate payer wallet sent the agreed amount and PayWise verified the finalized transfer:
+
+| Step | Value |
+|---|---|
+| Recipient wallet | `3AnM9pQjLcnquDRviYg4NFrjw5CwfdpPxkrPutGvutJW` |
+| Payer wallet | `3gUtHSGK7sCPHy7WjiadV7gZE5ushLRmxD8qN3sHkviC` |
+| Payment received (2 SOL) | [`3w9hDZQD…F8UQZ9yn`](https://solscan.io/tx/3w9hDZQD1ykRVP83Km4oKyYkbEuxz5o9vaDpyRuwzVcZ5Lo6da6rqyt5B6rFS3cdDz684aGsNVhegdyhF8UQZ9yn?cluster=devnet) |
+
+Conversion and the savings transfer run on mainnet only and are not part of this sample.
+
 1. On Render, create a second web service from this repo with the same settings and environment as the live one, plus `SOLANA_NETWORK=devnet`. Use a separate Neon database or branch so devnet records stay apart.
 2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.5-devnet-arm64.apk`.
 3. In Phantom: Settings → Developer Settings → Testnet Mode **on**, network **Solana Devnet**.
