@@ -40,3 +40,21 @@ test('a devnet server reports its network and refuses Jupiter conversion with a 
     await app.close()
   }
 })
+
+test('assetlinks.json links the release app to this domain so wallets can verify it', async () => {
+  const app = await startApp()
+  try {
+    const res = await app.get('/.well-known/assetlinks.json')
+    assert.equal(res.status, 200)
+    const [link] = res.body
+    assert.ok(link.relation.includes('delegate_permission/common.handle_all_urls'))
+    assert.equal(link.target.namespace, 'android_app')
+    assert.equal(link.target.package_name, 'app.paywise.mobile')
+    assert.deepEqual(link.target.sha256_cert_fingerprints, [
+      '87:CB:5F:00:99:E1:35:09:B6:93:2B:BD:74:FA:76:99:DC:F6:24:93:7D:3A:F7:B2:47:1A:4E:F6:71:8D:6F:A0',
+    ])
+  } finally {
+    await app.close()
+  }
+  assert.throws(() => loadConfig({ ANDROID_CERT_SHA256: 'not-a-fingerprint' }), /ANDROID_CERT_SHA256/)
+})

@@ -79,9 +79,27 @@ export function createApp({
     },
   }
 
+  /** Digital Asset Links: wallets (Phantom, Solflare) use it to verify that the app naming this domain is PAYWISE. */
+  const assetLinks: Route = {
+    method: 'GET',
+    path: '/.well-known/assetlinks.json',
+    unmetered: true,
+    handler: async () => [
+      {
+        relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+        target: {
+          namespace: 'android_app',
+          package_name: config.androidPackage,
+          sha256_cert_fingerprints: config.androidCertSha256,
+        },
+      },
+    ],
+  }
+
   const server = createHttpServer({
     routes: [
       health,
+      assetLinks,
       ...offerRoutes(services.offers),
       ...paydayRoutes(services),
       ...reserveRoutes(services.reserve),
