@@ -60,3 +60,30 @@ test('signed terms only mention the Seeker token when the proof belongs to the s
   assert.doesNotMatch(signedTermsText(acceptance, { ...proof, owner: 'B' }), /Genesis Token/)
   assert.doesNotMatch(signedTermsText(acceptance, null), /Genesis Token/)
 })
+
+test('reserve transfer recovery: only a provably dropped transfer is written off', async () => {
+  const { transferOutcome } = await import('../src/domain/transferOutcome')
+  // Network has a record: never expired, whatever the height.
+  assert.equal(transferOutcome([{ err: null, confirmationStatus: 'confirmed' }], 999_999, 100), 'unknown')
+  assert.equal(transferOutcome([{ err: { InstructionError: [] }, confirmationStatus: 'finalized' }], 50, 100), 'failed')
+  assert.equal(transferOutcome([{ err: { InstructionError: [] }, confirmationStatus: 'confirmed' }], 50, 100), 'unknown')
+  // Explicitly no record: wait while it can still land, write off once the finalized chain is past it.
+  assert.equal(transferOutcome([null], 100, 100), 'unknown')
+  assert.equal(transferOutcome([null], 101, 100), 'expired')
+  // Transfers saved before the height was recorded are never auto-closed.
+  assert.equal(transferOutcome([null], 999_999, 0), 'unknown')
+  // Malformed or incomplete replies are never evidence that a transfer was dropped.
+  for (const reply of [[], [null, null], [undefined], [{}], ['x'], null, undefined, {}])
+    assert.equal(transferOutcome(reply, 999_999, 100), 'unknown')
+  assert.equal(transferOutcome([null], Number.NaN, 100), 'unknown')
+  assert.equal(transferOutcome([null], '999999', 100), 'unknown')
+})
+
+test('network fee estimate sums the quoted SOL costs exactly and is absent when the quote has none', async () => {
+  const { networkFeeSol } = await import('../src/domain/format')
+  assert.equal(networkFeeSol({ signatureFeeLamports: 5000, prioritizationFeeLamports: 100000, rentFeeLamports: 2039280 }), '0.00214428')
+  assert.equal(networkFeeSol({ signatureFeeLamports: 5000, prioritizationFeeLamports: null }), '0.000005')
+  assert.equal(networkFeeSol({ rentFeeLamports: 1_500_000_000 }), '1.5')
+  assert.equal(networkFeeSol({}), null)
+  assert.equal(networkFeeSol({ signatureFeeLamports: -1 }), null)
+})

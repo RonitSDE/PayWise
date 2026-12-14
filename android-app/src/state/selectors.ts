@@ -2,6 +2,7 @@
 import { MIN_LIQUIDITY_USD } from '../config/tokens'
 import { bigMin } from '../domain/format'
 import { USDC_MINT } from '../shared/constants'
+import { UNKNOWN_PAYER } from '../shared/messages'
 import type { Step } from '../components/Stepper'
 import type { Policy } from '../services/api/paywiseApi'
 import type { AppState } from './appState'
@@ -25,8 +26,31 @@ export const isUsdcOffer = (s: AppState) => s.mint === USDC_MINT
 export const settledProceeds = (s: AppState): string | undefined =>
   s.payment ? (isUsdcOffer(s) ? s.payment.amount : s.swap?.amount) : undefined
 
-export const acceptanceMatchesQuote = (s: AppState) =>
-  !!s.acceptance && !!s.quote && s.acceptance.mint === s.mint && s.acceptance.amount === s.quote.amount
+/** `a >= b` for base-unit strings; false for anything that is not a whole number. */
+const atLeast = (a: string, b: string) => {
+  try {
+    return BigInt(a) >= BigInt(b)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The signed terms still cover this offer: same recipient wallet, token and quantity, a quoted minimum at or above
+ * the one signed, and a payer they cover (terms for "any payer" cover whoever pays; terms naming one cover only it).
+ */
+export const acceptanceMatchesQuote = (s: AppState) => {
+  const a = s.acceptance
+  if (!a || !s.quote) return false
+  const payer = s.sender.trim()
+  return (
+    a.owner === s.owner &&
+    a.mint === s.mint &&
+    a.amount === s.quote.amount &&
+    atLeast(s.quote.assessment.minimum, a.minimum) &&
+    (a.payer === UNKNOWN_PAYER || a.payer === payer)
+  )
+}
 
 export const journeySteps = (s: AppState): Step[] => [
   { label: 'Check', done: !!s.quote },
@@ -71,4 +95,14 @@ export function remainingPayday(s: AppState): string | undefined {
     return String(left > 0n ? left : 0n)
   }
   return s.plan?.remaining
+}
+
+/**
+ * Signed terms whose minimum is above a fresh conversion minimum, for the same wallet, token and quantity: the user
+ * must explicitly accept the lower amount. Null when no signed terms apply or the conversion meets them.
+ */
+export function signedMinimumAbove(s: AppState, conversion: { mint: string; amount: string; minimum: string }) {
+  const a = s.acceptance
+  if (!a || a.owner !== s.owner || a.mint !== conversion.mint || a.amount !== conversion.amount) return null
+  return atLeast(conversion.minimum, a.minimum) ? null : a.minimum
 }

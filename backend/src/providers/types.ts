@@ -29,6 +29,15 @@ export interface ChainProvider {
   rawTransaction(signature: string): Promise<{ transaction?: [string, string] } | null>
   signaturesForAddress(address: string, limit: number): Promise<SignatureInfo[]>
   usdcBalance(owner: string): Promise<{ amount: string; slot?: number }>
+  /** Current finalized block height. */
+  blockHeight(): Promise<number>
+  /** Network status of a signature (history included); null when the network has no record of it. */
+  signatureStatus(signature: string): Promise<SignatureStatus | null>
+}
+
+export interface SignatureStatus {
+  err: unknown
+  confirmationStatus?: string | null
 }
 
 export interface SeekerProvider {

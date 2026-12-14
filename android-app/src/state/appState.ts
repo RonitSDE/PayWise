@@ -3,7 +3,6 @@
  * Replaces v0.6's 47 separate useState calls in App.tsx.
  */
 import type {
-  Acceptance,
   Intelligence,
   Plan,
   Quote,
@@ -27,7 +26,6 @@ export interface SessionState {
 
   quote: Quote | null
   intel: Intelligence | null
-  acceptance: Acceptance | null
   customMint: boolean
   showJourney: boolean
 
@@ -58,7 +56,6 @@ export const initialSession: SessionState = {
   notice: '',
   quote: null,
   intel: null,
-  acceptance: null,
   customMint: false,
   showJourney: false,
   watch: null,
@@ -92,6 +89,8 @@ export const CLEARED_JOURNEY = {
   reservePending: false,
   reserveAmount: '',
   reserveDest: '',
+  reserveValidUntil: 0,
+  acceptance: null,
   swapSig: '',
   sig: '',
   sender: '',

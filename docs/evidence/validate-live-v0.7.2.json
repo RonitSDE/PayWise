@@ -1,0 +1,139 @@
+{
+  "mode": "live-read-only",
+  "checkedAt": "2026-12-14T09:18:47.658Z",
+  "checks": [
+    {
+      "name": "CoinGecko ping",
+      "status": "pass",
+      "httpStatus": 200
+    },
+    {
+      "name": "SOL market",
+      "status": "pass",
+      "priceUsd": "57.3646984345",
+      "decimals": 9,
+      "liquidityUsd": 15658755979.24854,
+      "requests": [
+        {
+          "endpoint": "market",
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "name": "SOL intelligence",
+      "status": "partial",
+      "signals": {
+        "topPoolSharePct": 27.851387040138814,
+        "poolsSampled": 20,
+        "top10HolderPct": 59.495,
+        "holderUpdatedAt": 1797239080000,
+        "hourlyRangePct": null,
+        "candlesSampled": 10,
+        "sellVolumeSharePct": 0.10216208047488164,
+        "tradesSampled": 3,
+        "mintAuthority": "none reported",
+        "freezeAuthority": "none reported"
+      },
+      "missing": [
+        "Hourly price range"
+      ],
+      "requests": [
+        {
+          "endpoint": "info",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "pools",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "hour",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "trades",
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "name": "USDC market",
+      "status": "pass",
+      "priceUsd": "0.9992149204",
+      "decimals": 6,
+      "liquidityUsd": 296135758.33100986,
+      "requests": [
+        {
+          "endpoint": "market",
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "name": "USDC intelligence",
+      "status": "partial",
+      "signals": {
+        "topPoolSharePct": 15.128874409178714,
+        "poolsSampled": 20,
+        "top10HolderPct": 41.7824,
+        "holderUpdatedAt": 1797239671000,
+        "hourlyRangePct": 0.7881635203838222,
+        "candlesSampled": 19,
+        "sellVolumeSharePct": null,
+        "tradesSampled": 0,
+        "mintAuthority": "reported",
+        "freezeAuthority": "reported"
+      },
+      "missing": [
+        "Recent trades"
+      ],
+      "requests": [
+        {
+          "endpoint": "hour",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "pools",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "info",
+          "httpStatus": 200
+        },
+        {
+          "endpoint": "trades",
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "name": "Wallet evidence",
+      "status": "skipped",
+      "reason": "Set PAYWISE_TEST_WALLET to a public wallet address"
+    },
+    {
+      "name": "Jupiter read-only quote",
+      "status": "pass",
+      "outAmount": "573383",
+      "minOutAmount": "573383",
+      "requests": [
+        {
+          "endpoint": "jupiter",
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "name": "Solana finalized RPC",
+      "status": "pass",
+      "slot": 481356633,
+      "requests": [
+        {
+          "endpoint": "rpc",
+          "httpStatus": 200
+        }
+      ]
+    }
+  ]
+}

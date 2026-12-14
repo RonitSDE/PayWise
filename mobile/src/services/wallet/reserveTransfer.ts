@@ -6,6 +6,7 @@ import {
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token'
 import { env } from '../../config/env'
+import { transferOutcome, type TransferOutcome } from '../../domain/transferOutcome'
 import { encodeBase58 } from '../../shared/base58'
 import { USDC_DECIMALS, USDC_MINT } from '../../shared/constants'
 import { signTransactionExactly } from './walletService'
@@ -23,14 +24,15 @@ export function isSeparateUserWallet(owner: string, candidate: string): boolean 
 }
 
 /**
- * `beforeSend` receives the signature before broadcast so the caller can persist it: if the app dies mid-send,
- * the transfer can still be recovered and verified instead of being sent twice.
+ * `beforeSend` receives the signature and the transaction's last valid block height before broadcast so the caller
+ * can persist them: if the app dies mid-send, the transfer can still be recovered and verified instead of being sent
+ * twice, and if it never lands the app can prove that and let the user start again.
  */
 export async function transferToReserve(
   owner: string,
   reserve: string,
   amount: string,
-  beforeSend: (signature: string) => Promise<void>,
+  beforeSend: (signature: string, lastValidBlockHeight: number) => Promise<void>,
 ): Promise<string> {
   if (!isSeparateUserWallet(owner, reserve)) throw new Error('Use a different wallet that you own.')
   const micros = BigInt(amount)
@@ -45,7 +47,7 @@ export async function transferToReserve(
   const balance = await connection.getTokenAccountBalance(sourceAta, 'confirmed')
   if (BigInt(balance.value.amount) < micros) throw new Error('Not enough USDC in your main wallet.')
 
-  const { blockhash } = await connection.getLatestBlockhash()
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash()
   const tx = new VersionedTransaction(
     new TransactionMessage({
       payerKey: sender,
@@ -65,15 +67,18 @@ export async function transferToReserve(
   if (!first?.some((b) => b !== 0)) throw new Error("Your wallet didn't sign the transfer.")
   const signature = encodeBase58(first)
 
-  await beforeSend(signature)
+  await beforeSend(signature, lastValidBlockHeight)
   const submitted = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, maxRetries: 2 })
   if (submitted !== signature) throw new Error('Unexpected RPC signature; recover using saved signature.')
   return signature
 }
 
-/** Finalized status of a signature: 'failed' only when the chain says so; otherwise unknown/pending. */
-export async function finalizedOutcome(signature: string): Promise<'failed' | 'unknown'> {
-  const { value } = await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })
-  const status = value[0]
-  return status?.confirmationStatus === 'finalized' && status.err ? 'failed' : 'unknown'
+/**
+ * On-chain outcome of a sent reserve transfer (see `transferOutcome`). The finalized height is read before the
+ * signature status; that order is what makes an `expired` answer safe.
+ */
+export async function finalizedOutcome(signature: string, validUntil = 0): Promise<TransferOutcome> {
+  const height = validUntil > 0 ? await connection.getBlockHeight('finalized') : 0
+  const reply = await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })
+  return transferOutcome(reply?.value, height, validUntil)
 }

@@ -98,3 +98,19 @@ test('SOL reconciliation rejects unexpected excess debit and accepts bounded ove
     /overhead/,
   )
 })
+
+test('RPC signature status: only an explicit single null counts as "no record"; malformed replies are not evidence', async () => {
+  const { createSolanaRpcClient } = await import('../src/providers/solanaRpc.ts')
+  const rpc = (result: unknown) =>
+    createSolanaRpcClient('https://rpc.invalid', { json: async () => ({ result }) } as never)
+  const sig = '1'.repeat(64)
+  assert.equal(await rpc({ value: [null] }).signatureStatus(sig), null)
+  assert.deepEqual(await rpc({ value: [{ err: null, confirmationStatus: 'finalized' }] }).signatureStatus(sig), {
+    err: null,
+    confirmationStatus: 'finalized',
+  })
+  for (const malformed of [{ value: [] }, { value: [null, null] }, { value: [{}] }, { value: ['x'] }, {}, null])
+    await assert.rejects(rpc(malformed).signatureStatus(sig), /Signature status unavailable/)
+  await assert.rejects(rpc('12').blockHeight(), /Block height unavailable/)
+  await assert.rejects(rpc([{ nope: 1 }]).signaturesForAddress(sig, 5), /Signature history unavailable/)
+})

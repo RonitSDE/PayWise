@@ -83,3 +83,28 @@ test('postgres: concurrent claims keep exactly one winner', { skip: !url && 'TES
     assert.deepEqual(await transfers.record('t', 'terms-2', 'second'), { terms: 'terms-1', result: 'first' })
   })
 })
+
+test('postgres: recovery transitions only touch in-flight orders and never overwrite a signature', { skip: !url && 'TEST_DB_URL not set' }, async () => {
+  await withSchema(async (db) => {
+    const orders = new OrderRepository(db)
+    const id = randomUUID()
+    await orders.create(id, { ...order, lastValidBlockHeight: 1000 })
+    assert.equal((await orders.find(id))?.data.lastValidBlockHeight, 1000)
+    assert.equal(await orders.attachSignature(id, 'too-early'), false) // still `ready`
+    assert.equal(await orders.beginSubmission(id, null), true)
+    assert.equal(await orders.attachSignature(id, 'landed'), true)
+    assert.equal(await orders.attachSignature(id, 'other'), false) // a signature is never overwritten
+    assert.deepEqual(
+      { state: (await orders.find(id))?.state, signature: (await orders.find(id))?.signature },
+      { state: 'submitted', signature: 'landed' },
+    )
+    await orders.expireIfInFlight(id)
+    assert.equal((await orders.find(id))?.state, 'expired')
+    await orders.markFinalized(id, 'landed')
+    const done = randomUUID()
+    await orders.create(done, order)
+    await orders.markFinalized(done, 'final')
+    await orders.expireIfInFlight(done)
+    assert.equal((await orders.find(done))?.state, 'finalized') // finished orders are never expired
+  })
+})

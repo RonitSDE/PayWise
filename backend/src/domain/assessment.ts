@@ -21,6 +21,10 @@ export const Reason = {
   LossLimit: 'Minimum proceeds breach loss limit',
 } as const
 
+/** Evidence counts only if it is recent and not dated in the future (beyond normal clock skew). */
+const isFresh = (at: number, now: number) =>
+  Number.isFinite(at) && now - at <= EVIDENCE_MAX_AGE_MS && at <= now + CLOCK_SKEW_MS
+
 function resolvePolicy(policy: RiskPolicy = {}) {
   const maxLossBps = policy.maxLossBps ?? DEFAULT_POLICY.maxLossBps
   const minLiquidity = policy.minLiquidity ?? DEFAULT_POLICY.minLiquidity
@@ -73,8 +77,7 @@ export function assessOffer(
   const reasons: string[] = []
   if (market.liquidityUsd == null || !Number.isFinite(market.liquidityUsd) || market.liquidityUsd < minLiquidity)
     reasons.push(Reason.Liquidity)
-  if (now - market.fetchedAt > EVIDENCE_MAX_AGE_MS || now - quote.fetchedAt > EVIDENCE_MAX_AGE_MS)
-    reasons.push(Reason.Stale)
+  if (!isFresh(market.fetchedAt, now) || !isFresh(quote.fetchedAt, now)) reasons.push(Reason.Stale)
   if (
     market.lastTradeAt != null &&
     (!Number.isFinite(market.lastTradeAt) ||

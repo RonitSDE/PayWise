@@ -19,6 +19,11 @@ export interface OrderData {
   transaction: string
   requestId: string
   expires: number
+  /**
+   * Block height after which the transaction can no longer land: Jupiter's value, or a conservative bound taken
+   * when the order was issued. Absent on orders created before v0.7.1 (those are never auto-closed).
+   */
+  lastValidBlockHeight?: number | undefined
 }
 
 export interface OrderRecord {
@@ -89,6 +94,25 @@ export class OrderRepository {
   async failIfInFlight(id: string): Promise<void> {
     const placeholders = IN_FLIGHT.map(() => '?').join(', ')
     await this.#db.query(`UPDATE orders SET state = 'failed' WHERE id = ? AND state IN (${placeholders})`, [
+      id,
+      ...IN_FLIGHT,
+    ])
+  }
+
+  /** Records the signature of an in-flight order's transaction once it is found on chain. */
+  async attachSignature(id: string, signature: string): Promise<boolean> {
+    const placeholders = IN_FLIGHT.map(() => '?').join(', ')
+    const { changes } = await this.#db.query(
+      `UPDATE orders SET state = 'submitted', signature = ? WHERE id = ? AND signature IS NULL AND state IN (${placeholders})`,
+      [signature, id, ...IN_FLIGHT],
+    )
+    return changes === 1
+  }
+
+  /** Closes an in-flight order whose transaction is proven unable to land. */
+  async expireIfInFlight(id: string): Promise<void> {
+    const placeholders = IN_FLIGHT.map(() => '?').join(', ')
+    await this.#db.query(`UPDATE orders SET state = 'expired' WHERE id = ? AND state IN (${placeholders})`, [
       id,
       ...IN_FLIGHT,
     ])

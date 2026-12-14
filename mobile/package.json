@@ -1,6 +1,6 @@
 {
   "name": "paywise-mobile-checks",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "private": true,
   "description": "Typecheck and unit tests for the PAYWISE app source in CI. The runnable Android app is android-app/, created by scripts/bootstrap-android.sh.",
   "scripts": {

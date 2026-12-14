@@ -57,7 +57,7 @@ function ConversionCard() {
       <>
         <Text style={text.body}>Prices move, so refresh first if it's been a few minutes.</Text>
         <Button secondary icon="refresh" title="Refresh price" disabled={busy} onPress={assess} />
-        {quote && <Line label="You'll get at least" value={formatUsd(quote.assessment.minimum)} />}
+        {quote && <Line label="Quoted minimum" value={formatUsd(quote.assessment.minimum)} />}
         <Button
           icon="swap-horizontal"
           title="Convert to USDC"

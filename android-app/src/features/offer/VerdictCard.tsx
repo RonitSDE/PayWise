@@ -38,11 +38,11 @@ export function VerdictCard({
       <View ref={verdictRef} collapsable={false} style={styles.capture}>
         <View style={layout.row}>
           <Label>{`${state.quantity} ${quote.market.symbol}`}</Label>
-          <Chip label={assessment.allowed ? 'Fair deal' : 'Ask for USDC'} color={tone} />
+          <Chip label={assessment.allowed ? 'Within your limit' : 'Ask for USDC'} color={tone} />
         </View>
         <Small>Listed price says</Small>
         <Text style={[text.value, styles.struck]}>{formatUsd(assessment.marketValue)}</Text>
-        <Small>You'd actually get at least</Small>
+        <Small>Quoted minimum you'd receive</Small>
         <Text style={[text.big, { color: tone }]}>
           {formatUsd(assessment.minimum)} <Text style={{ fontSize: 16, color: colors.muted }}>USDC</Text>
         </Text>
@@ -75,8 +75,8 @@ export function VerdictCard({
       <Bullets items={assessment.reasons} />
       <CoinGeckoAttribution />
       <Small>
-        Prices change quickly, so this check is only good for a few minutes. Network and cash-out fees are not
-        included. 1 USDC is treated as $1.
+        This check uses prices under 30 seconds old, and PAYWISE gets a fresh quote before you convert. Network
+        fees (paid in SOL) and cash-out fees are not included. 1 USDC is treated as $1.
       </Small>
 
       <>

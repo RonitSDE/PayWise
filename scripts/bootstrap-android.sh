@@ -32,7 +32,7 @@ node --input-type=module - <<'JS'
 import fs from 'node:fs'
 const p = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 p.name = 'paywise'
-p.version = '0.7.0'
+p.version = '0.7.2'
 p.main = './index.js'
 p.scripts = {
   ...p.scripts,

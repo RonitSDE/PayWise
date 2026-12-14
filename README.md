@@ -12,7 +12,7 @@ Check → Sign terms → Receive → Verify → Convert to USDC → Reserve for 
 
 PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until the user approves it in their wallet.
 
-> **APK:** `<link>` · **Demo video:** `<link>` · **Backend:** `<https URL>` · **Commit:** `<sha>`
+> **APK:** `<link>` · **Demo video:** `<link>` · **Backend:** [paywise-8zvi.onrender.com](https://paywise-8zvi.onrender.com/health) · **Commit:** `<sha>`
 
 ## Repository
 
@@ -116,6 +116,29 @@ All endpoints except `/health` are `POST` with a JSON body. Errors are `{ code, 
 - "Within your limit" means the quote passes the user's haircut limit, not that the offer is fair.
 - Signed terms prove what the recipient accepted. They do not move money and are not a legal contract by themselves.
 - It runs on Solana mainnet only, so testing the money steps needs small real amounts.
+
+## Changes in v0.7.2 (from v0.7.1)
+
+Closes the last recovery edge cases found in review. No new features, no API changes beyond one added response field.
+
+- **Sponsored (gasless) swaps with an unknown transaction id.** When Jupiter's fee payer signs first, the id only exists once the transaction lands. After the last valid block height, `/v1/order/status` now looks for the transaction in the owner's finalized history by its exact message: if found, its signature is attached (and the order fails if it errored); if a complete scan finds nothing, the order expires. A long or unreadable history leaves it pending. Nothing is ever resubmitted.
+- **Strict RPC evidence.** A signature-status lookup must return exactly one entry, and only an explicit `null` means "no record". Empty, extra or malformed entries, and non-integer block heights, are errors, so recovery stays pending. The phone's reserve-transfer recovery applies the same rule.
+- **Signed terms are kept and enforced.** Signed terms are now part of the saved payday journey, surviving price refreshes and app restarts, and are cleared with the journey. A refreshed quote at or above the signed minimum still counts as covered. If a conversion's minimum falls below the signed one, the confirmation is titled "Below your signed terms" and the user must tap "Accept lower amount".
+- **Fee payer disclosure.** `/v1/order` returns `feePayer` (the first required signer). The confirmation says the route's fee payer covers the network fee on sponsored routes; otherwise it shows Jupiter's SOL estimate, paid from the user's SOL.
+- **Order creation refuses an unreadable route transaction** (502 `ROUTE`) before anything is stored, instead of failing after the order was saved.
+- **Tests:** backend 78: 74 run with SQLite, and 4 Postgres tests need `TEST_DB_URL`. Mobile 21. Android `versionCode` default is 720.
+
+## Changes in v0.7.1 (from v0.7.0)
+
+A reliability patch. No new features, no API changes.
+
+- **A dropped conversion no longer locks the app.** Previously, if a swap was sent but never landed on chain, the order stayed "in progress" forever and the Convert screen had no way out. Each order now records its transaction's last valid block height (Jupiter's value, or a conservative bound read from the chain). `/v1/order/status` closes the order as `expired` only when the finalized chain is past that height **and** the network has no record of the signature, so a transaction that might still land is never written off, and a closed order is never resubmitted.
+- **A dropped reserve transfer no longer locks the app.** The same rule applies on the phone: the transfer's last valid block height is saved alongside its signature before broadcast, and "Check the transfer" clears a transfer that provably never landed, including when the app was killed before it was sent.
+- **Signed terms are bound to the wallet and payer.** The "You signed these terms" badge now also requires the same recipient wallet, the same quoted minimum, and a payer the terms cover. Terms signed for "any payer" still cover whoever pays.
+- **Evidence timestamps:** market and quote evidence dated in the future (beyond one minute of clock skew) or invalid is now refused as stale.
+- **Honest wording:** "Fair deal" is now "Within your limit", and "You'd actually get at least" is now "Quoted minimum you'd receive". The freshness note matches the server's 30-second evidence rule.
+- **Fees before signing:** the swap confirmation shows Jupiter's estimated network fee in SOL when the quote reports it.
+- **Tests:** backend 72 (69 run with SQLite; 3 need `TEST_DB_URL` for Postgres), mobile 19. Android `versionCode` default is now 710 (v0.7.0 shipped as 701).
 
 ## Changes in v0.7.0 (from v0.6.2)
 

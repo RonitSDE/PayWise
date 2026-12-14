@@ -1,6 +1,6 @@
 /** The part of the journey that survives an app restart: signatures, pending transfers, bills, history. */
 import { SOL_MINT } from '../shared/constants'
-import type { ArchivedReceipt, Bill, Receipt } from '../domain/types'
+import type { Acceptance, ArchivedReceipt, Bill, Receipt } from '../domain/types'
 
 export interface PersistedJourney {
   owner: string
@@ -18,9 +18,13 @@ export interface PersistedJourney {
   reservePending: boolean
   reserveAmount: string
   reserveDest: string
+  /** Last valid block height of the pending reserve transfer; 0 when unknown. */
+  reserveValidUntil: number
   maxLoss: string
   history: ArchivedReceipt[]
   swapSig: string
+  /** Terms the recipient signed for this payday; kept across restarts and price refreshes. */
+  acceptance: Acceptance | null
 }
 
 export const initialJourney: PersistedJourney = {
@@ -39,9 +43,11 @@ export const initialJourney: PersistedJourney = {
   reservePending: false,
   reserveAmount: '',
   reserveDest: '',
+  reserveValidUntil: 0,
   maxLoss: '10',
   history: [],
   swapSig: '',
+  acceptance: null,
 }
 
 export const PERSISTED_KEYS = Object.keys(initialJourney) as (keyof PersistedJourney)[]

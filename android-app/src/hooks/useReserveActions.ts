@@ -1,13 +1,13 @@
 /** Convert to USDC, then reserve for bills: swap, plan, ownership proof, transfer and finality checks. */
 import { Alert } from 'react-native'
-import { formatUsd } from '../domain/format'
+import { formatUsd, networkFeeSol } from '../domain/format'
 import { paywiseApi } from '../services/api/paywiseApi'
 import { notify } from '../services/notifications'
 import { finalizedOutcome, isSeparateUserWallet, transferToReserve } from '../services/wallet/reserveTransfer'
 import { signOrder, signText } from '../services/wallet/walletService'
 import { SignedMessage } from '../shared/messages'
 import { hapticSuccess, useAppStore } from '../state/AppStore'
-import { isReserveProven, policyOf, settledProceeds } from '../state/selectors'
+import { isReserveProven, policyOf, settledProceeds, signedMinimumAbove } from '../state/selectors'
 
 /** Shows a blocking confirmation and resolves true only when the user continues. */
 const confirm = (title: string, message: string, proceedLabel: string) =>
@@ -23,7 +23,13 @@ const confirm = (title: string, message: string, proceedLabel: string) =>
     ),
   )
 
-const CLEARED_RESERVE_TRANSFER = { reservePending: false, reserveSig: '', reserveAmount: '', reserveDest: '' } as const
+const CLEARED_RESERVE_TRANSFER = {
+  reservePending: false,
+  reserveSig: '',
+  reserveAmount: '',
+  reserveDest: '',
+  reserveValidUntil: 0,
+} as const
 
 export function useReserveActions() {
   const { state, update, commit, run } = useAppStore()
@@ -59,13 +65,25 @@ export function useReserveActions() {
         })
         if (order.amount !== payment.amount)
           throw new Error("The conversion amount doesn't match your payment. Refresh and try again.")
+        const fee = networkFeeSol(order.quote)
+        const sponsored = !!order.feePayer && order.feePayer !== owner
+        const signedMinimum = signedMinimumAbove(state, { mint, amount: order.amount, minimum: order.assessment.minimum })
         const proceed = await confirm(
-          'Review refreshed swap',
-          `Sell ${quantity} ${order.market.symbol}\nExpected ${formatUsd(order.assessment.expected)} USDC\n` +
+          signedMinimum ? 'Below your signed terms' : 'Review refreshed swap',
+          (signedMinimum
+            ? `The minimum is now ${formatUsd(order.assessment.minimum)} USDC, below the ${formatUsd(signedMinimum)} ` +
+              'USDC in the terms you signed. Continue only if you accept the lower amount.\n\n'
+            : '') +
+            `Sell ${quantity} ${order.market.symbol}\nExpected ${formatUsd(order.assessment.expected)} USDC\n` +
             `Minimum ${formatUsd(order.assessment.minimum)} USDC\n` +
             (order.maxSolOverhead ? 'SOL reconciliation overhead bound: 0.01 SOL (fees/rent).\n' : '') +
-            'Network fees may apply. Review exact wallet transaction before signing.',
-          'Open wallet',
+            (sponsored
+              ? "This route's network fee is paid by its fee payer, not from your SOL.\n"
+              : fee
+                ? `Estimated network fee: ~${fee} SOL, paid from your SOL (not your USDC).\n`
+                : 'Network fees are paid from your SOL.\n') +
+            'The swap fails rather than pay out less than the minimum. Review the exact transaction in your wallet before signing.',
+          signedMinimum ? 'Accept lower amount' : 'Open wallet',
         )
         if (!proceed) return
         const signed = await signOrder(owner, order.quote.transaction)
@@ -122,16 +140,28 @@ export function useReserveActions() {
           'Continue',
         )
         if (!proceed) return
-        await transferToReserve(owner, reserve, next.allocation, (signature) =>
-          commit({ reserveSig: signature, reservePending: true, reserveAmount: next.allocation, reserveDest: reserve }),
+        await transferToReserve(owner, reserve, next.allocation, (signature, reserveValidUntil) =>
+          commit({
+            reserveSig: signature,
+            reservePending: true,
+            reserveAmount: next.allocation,
+            reserveDest: reserve,
+            reserveValidUntil,
+          }),
         )
       }),
 
     verifyReserveFunding: () =>
       run('Checking the transfer…', async () => {
-        if ((await finalizedOutcome(state.reserveSig)) === 'failed') {
+        const outcome = await finalizedOutcome(state.reserveSig, state.reserveValidUntil)
+        if (outcome !== 'unknown') {
           await commit({ ...CLEARED_RESERVE_TRANSFER, plan: null })
-          update({ notice: "The transfer didn't go through. Refresh the plan and try again." })
+          update({
+            notice:
+              outcome === 'failed'
+                ? "The transfer didn't go through. Refresh the plan and try again."
+                : 'The transfer never reached the network, so nothing moved. Refresh the plan and try again.',
+          })
           return
         }
         const receipt = await paywiseApi.verifyReserve({
@@ -141,7 +171,7 @@ export function useReserveActions() {
           signature: state.reserveSig,
         })
         hapticSuccess()
-        await commit({ receipt, reservePending: false, plan: null })
+        await commit({ receipt, reservePending: false, reserveValidUntil: 0, plan: null })
         const balance = await paywiseApi.reserveBalance(state.reserveDest)
         update({ reserveBalance: balance.amount })
         await notify('Moved to savings', `${formatUsd(receipt.amount)} USDC moved to your designated reserve.`)

@@ -5,7 +5,8 @@
 #   PAYWISE_KEYSTORE_PASSWORD  keystore password
 #   PAYWISE_KEY_ALIAS          key alias
 #   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
-#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 700)
+#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 720, from app.config.js)
+#   PAYWISE_ARM64_ONLY=1       optional; build for arm64-v8a only (Seeker and modern phones), about a third the size
 # Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,7 +30,9 @@ npm ci
 npm run paywise:typecheck
 npm run paywise:test
 npx expo prebuild --platform android --clean --no-install
-(cd android && ./gradlew assembleRelease)
+ABI_ARGS=()
+if [[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]]; then ABI_ARGS=(-PreactNativeArchitectures=arm64-v8a); fi
+(cd android && ./gradlew assembleRelease "${ABI_ARGS[@]+"${ABI_ARGS[@]}"}")
 
 APK="$APP/android/app/build/outputs/apk/release/app-release.apk"
 [[ -f "$APK" ]] || fail "APK not produced"
@@ -42,9 +45,11 @@ if grep -qi "Android Debug" <<<"$CERTS"; then fail "APK is signed with the debug
 
 mkdir -p "$ROOT/dist"
 VERSION="$(node -p "require('./package.json').version")"
-OUT="$ROOT/dist/PAYWISE-$VERSION.apk"
+SUFFIX=""; [[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]] && SUFFIX="-arm64"
+OUT="$ROOT/dist/PAYWISE-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT"
 echo "APK:     $OUT"
 echo "Size:    $(wc -c <"$OUT") bytes"
 echo "SHA-256: $(sha256sum "$OUT" | cut -d' ' -f1)"
-echo "Record the SHA-256, size, versionName $VERSION and versionCode ${PAYWISE_VERSION_CODE:-700} in the README and docs/evidence."
+VERSION_CODE="${PAYWISE_VERSION_CODE:-$(grep -oE 'DEFAULT_VERSION_CODE = [0-9]+' app.config.js | grep -oE '[0-9]+$')}"
+echo "Record the SHA-256, size, versionName $VERSION and versionCode $VERSION_CODE in the README and docs/evidence."

@@ -23,7 +23,16 @@ export interface Quote {
     decimals: number
   }
   amount: string
-  quote: { router: string; fetchedAt: number; minOutAmount: string; outAmount: string; feeBps?: number | null }
+  quote: {
+    router: string
+    fetchedAt: number
+    minOutAmount: string
+    outAmount: string
+    feeBps?: number | null
+    signatureFeeLamports?: number | null
+    prioritizationFeeLamports?: number | null
+    rentFeeLamports?: number | null
+  }
   assessment: {
     marketValue: string
     minimum: string
@@ -37,6 +46,8 @@ export interface Quote {
 export interface OrderResponse extends Quote {
   id: string
   maxSolOverhead?: string
+  /** First required signer, who pays the network fee; not the owner on sponsored routes. */
+  feePayer?: string
   quote: Quote['quote'] & { transaction: string }
 }
 

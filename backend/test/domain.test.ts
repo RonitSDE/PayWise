@@ -49,6 +49,16 @@ test('refuse missing liquidity', () =>
 test('refuse stale market evidence', () =>
   assert.equal(assessOffer({ ...market, fetchedAt: 0 }, quote, '1000000000').allowed, false))
 test('refuse stale quote', () => assert.equal(assessOffer(market, { ...quote, fetchedAt: 0 }, '1000000000').allowed, false))
+test('refuse future-dated or invalid evidence timestamps', () => {
+  const now = Date.now()
+  const future = now + 5 * 60_000
+  const check = (m: object, q: object) => assessOffer({ ...market, ...m }, { ...quote, ...q }, '1000000000', undefined, now)
+  assert.deepEqual(check({ fetchedAt: future }, { fetchedAt: now }).reasons, ['Stale evidence'])
+  assert.deepEqual(check({ fetchedAt: now }, { fetchedAt: future }).reasons, ['Stale evidence'])
+  assert.deepEqual(check({ fetchedAt: Number.NaN }, { fetchedAt: now }).reasons, ['Stale evidence'])
+  // Normal clock skew is tolerated.
+  assert.equal(check({ fetchedAt: now + 30_000 }, { fetchedAt: now + 30_000 }).allowed, true)
+})
 test('refuse user loss threshold breach', () =>
   assert.equal(assessOffer(market, quote, '1000000000', { maxLossBps: 100 }).allowed, false))
 test('reject invalid policy', () => assert.throws(() => assessOffer(market, quote, '1000000000', { maxLossBps: NaN })))

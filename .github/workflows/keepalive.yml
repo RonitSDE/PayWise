@@ -1,0 +1,31 @@
+# Keeps the free Render instance awake (it sleeps after ~15 idle minutes) and doubles as an uptime check:
+# the run fails, and GitHub emails the repo owner, if /health is not ok with the database connected.
+# Notes: GitHub may delay scheduled runs by several minutes under load, and pauses schedules after 60 days with no
+# repository activity. A paid Render instance makes this unnecessary.
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: https://paywise-8zvi.onrender.com/health
+    steps:
+      - name: Ping /health
+        run: |
+          # A sleeping instance can take up to a minute to wake: retry before calling it down.
+          for attempt in 1 2 3; do
+            body="$(curl -sS --max-time 90 "$HEALTH_URL" || true)"
+            echo "attempt $attempt: $body"
+            if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -q '"database":"ok"'; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::API health check failed: $HEALTH_URL"
+          exit 1

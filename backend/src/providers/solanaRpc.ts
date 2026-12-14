@@ -3,7 +3,7 @@ import { USDC_MINT } from '../../../shared/constants.ts'
 import type { ParsedTransaction } from '../chain/verification.ts'
 import { ensure, HttpStatus } from '../domain/errors.ts'
 import { atomicAmount, solanaAddress } from '../domain/validation.ts'
-import type { ChainProvider, SignatureInfo } from './types.ts'
+import type { ChainProvider, SignatureInfo, SignatureStatus } from './types.ts'
 import type { UpstreamClient } from './upstream.ts'
 
 interface RawTokenAccount {
@@ -29,7 +29,13 @@ export function createSolanaRpcClient(url: string, upstream: UpstreamClient): Ch
 
   async function signaturesForAddress(address: string, limit: number): Promise<SignatureInfo[]> {
     const rows = await call<unknown>('getSignaturesForAddress', [address, { limit, commitment: 'finalized' }])
-    ensure(Array.isArray(rows), 'RPC', 'Signature history unavailable', HttpStatus.BadGateway)
+    ensure(
+      Array.isArray(rows) &&
+        rows.every((r) => r !== null && typeof r === 'object' && typeof (r as SignatureInfo).signature === 'string'),
+      'RPC',
+      'Signature history unavailable',
+      HttpStatus.BadGateway,
+    )
     return rows as SignatureInfo[]
   }
 
@@ -49,7 +55,33 @@ export function createSolanaRpcClient(url: string, upstream: UpstreamClient): Ch
     return { amount: String(amount), slot: result.context?.slot }
   }
 
+  async function blockHeight(): Promise<number> {
+    const height = await call<unknown>('getBlockHeight', [{ commitment: 'finalized' }])
+    ensure(Number.isSafeInteger(height), 'RPC', 'Block height unavailable', HttpStatus.BadGateway)
+    return height as number
+  }
+
+  async function signatureStatus(signature: string): Promise<SignatureStatus | null> {
+    const result = await call<{ value?: (SignatureStatus | null)[] }>('getSignatureStatuses', [
+      [signature],
+      { searchTransactionHistory: true },
+    ])
+    // Exactly one entry for one signature: an explicit null means "no record"; anything else is not evidence.
+    const entries = result?.value
+    ensure(Array.isArray(entries) && entries.length === 1, 'RPC', 'Signature status unavailable', HttpStatus.BadGateway)
+    const entry: unknown = entries[0]
+    ensure(
+      entry === null || (typeof entry === 'object' && entry !== undefined && 'err' in entry),
+      'RPC',
+      'Signature status unavailable',
+      HttpStatus.BadGateway,
+    )
+    return entry as SignatureStatus | null
+  }
+
   return {
+    blockHeight,
+    signatureStatus,
     transaction: (signature) => getTransaction<ParsedTransaction>(signature, 'jsonParsed'),
     rawTransaction: (signature) => getTransaction<{ transaction?: [string, string] }>(signature, 'base64'),
     signaturesForAddress,

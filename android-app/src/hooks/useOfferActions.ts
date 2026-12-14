@@ -15,13 +15,13 @@ import { isSeekerProofFresh, policyOf } from '../state/selectors'
 
 /** `verdictRef` is the verdict card to capture when sharing it as an image; without it, sharing falls back to text. */
 export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<typeof View> | null>) {
-  const { state, update, run } = useAppStore()
+  const { state, update, commit, run } = useAppStore()
   const { owner, mint, quantity, quote, sender } = state
 
   return {
     assess: () =>
       run('Checking the real price…', async () => {
-        update({ ...CLEARED_ASSESSMENT, acceptance: null })
+        update(CLEARED_ASSESSMENT)
         const assessed = await paywiseApi.assess(mint, quantity, policyOf(state))
         update({ quote: assessed })
         // Intelligence is supporting evidence: its absence never blocks the verdict.
@@ -46,7 +46,7 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
           payer: payer === UNKNOWN_PAYER ? undefined : payer,
           authorization,
         })
-        update({ acceptance: { ...accepted, message, authorization } })
+        await commit({ acceptance: { ...accepted, message, authorization } })
         hapticSuccess()
       }),
 

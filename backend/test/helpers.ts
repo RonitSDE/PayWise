@@ -20,6 +20,8 @@ export interface TestWallet {
   privateKey: KeyObject
   /** Base58 signature over UTF-8 `text` or raw bytes. */
   sign(data: string | Uint8Array): string
+  /** Raw 64-byte signature over `data`. */
+  signRaw(data: Uint8Array): Uint8Array
 }
 
 export function createWallet(): TestWallet {
@@ -30,6 +32,7 @@ export function createWallet(): TestWallet {
     publicKey: raw,
     privateKey,
     sign: (data) => encodeBase58(sign(null, typeof data === 'string' ? Buffer.from(data) : data, privateKey)),
+    signRaw: (data) => sign(null, data, privateKey),
   }
 }
 

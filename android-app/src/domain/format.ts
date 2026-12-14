@@ -41,3 +41,21 @@ export function isCalendarDate(value: string): boolean {
 export const isTokenQuantity = (value: string) => /^(0|[1-9]\d{0,19})(\.\d{1,18})?$/.test(value)
 
 export const bigMin = (a: bigint, b: bigint) => (a < b ? a : b)
+
+type FeeFields = {
+  signatureFeeLamports?: number | null
+  prioritizationFeeLamports?: number | null
+  rentFeeLamports?: number | null
+}
+
+/** Estimated SOL network cost of a quoted swap (signature + priority + rent), or null when the quote reports none. */
+export function networkFeeSol(q: FeeFields): string | null {
+  const parts = [q.signatureFeeLamports, q.prioritizationFeeLamports, q.rentFeeLamports].filter(
+    (v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0,
+  )
+  if (parts.length === 0) return null
+  const lamports = parts.reduce((sum, v) => sum + v, 0)
+  const whole = Math.floor(lamports / 1e9)
+  const fraction = String(lamports % 1e9).padStart(9, '0').replace(/0+$/, '')
+  return fraction ? `${whole}.${fraction}` : String(whole)
+}
