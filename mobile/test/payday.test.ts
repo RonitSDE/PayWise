@@ -43,3 +43,34 @@ test('reserve uses checked transfer, exact u64, distinct wallets and six decimal
   assert.throws(() => reserveInstructions(a,a,1n))
   assert.throws(() => reserveInstructions(a,b,2n**64n))
 })
+
+test('signing terms needs time left before the wallet opens', async () => {
+  const { requireCurrent, canStartSigning } = await import('../src/domain/payday')
+  const now = Date.now()
+  const q = (age: number, allowed = true) => ({ market: { fetchedAt: now - age }, quote: { fetchedAt: now - age }, assessment: { allowed } }) as never
+  assert.equal(canStartSigning(q(20_000), now), true)
+  assert.equal(canStartSigning(q(20_001), now), false)
+  assert.doesNotThrow(() => requireCurrent(q(5_000), true, 10))
+  assert.throws(() => requireCurrent(q(25_000), true, 10), /about to expire/)
+  assert.throws(() => requireCurrent(q(31_000), true, 10), /expired/)
+  assert.doesNotThrow(() => requireCurrent(q(25_000))) // sharing only needs a current quote
+  assert.throws(() => requireCurrent(q(5_000, false), true, 10), /outside your limits/)
+})
+
+test('negotiation uses the exact whole-basis-point boundary and rounds extra tokens up', async () => {
+  const { negotiation, tokenUnits } = await import('../src/domain/payday')
+  const r = negotiation(114243736n, 110000000n, 102819362n, 2000000000n)
+  assert.equal(r.buffer, 371n)
+  assert.equal(stress(114243736n,110000000n,0n,371).margin >= 0n, true)
+  assert.equal(stress(114243736n,110000000n,0n,372).margin < 0n, true)
+  assert.equal(negotiation(3n,5n,3n,10n).extra,7n)
+  assert.equal(negotiation(0n,1n,0n,10n).extra,null)
+  assert.equal(tokenUnits(1n,9),'0.000000001')
+  assert.equal(tokenUnits(100n,0),'100')
+})
+
+test('counteroffer respects listed value and required minimum, with no bill metadata', async () => {
+  const { proposal } = await import('../src/domain/payday')
+  assert.equal(proposal(115146379n,110000000n), 'Could we settle this invoice for 115.15 USDC on Solana? Please confirm the amount before sending.')
+  assert.match(proposal(1n,110000001n), /110.01 USDC/)
+})

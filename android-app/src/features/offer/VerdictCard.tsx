@@ -6,12 +6,12 @@ import { bpsToPercent, formatUsd, shorten } from '../../domain/format'
 import type { Quote } from '../../domain/types'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { useAppStore } from '../../state/AppStore'
-import { acceptanceMatchesQuote } from '../../state/selectors'
+import { acceptanceMatchesQuote, isUsdcOffer } from '../../state/selectors'
 import { alpha, colors, layout, text } from '../../theme/theme'
 
 import { PaydayTest } from './PaydayTest'
 import { useClock } from '../../hooks/useAppLifecycle'
-import { secondsLeft, exactUsdc } from '../../domain/payday'
+import { canStartSigning, secondsLeft, exactUsdc } from '../../domain/payday'
 
 interface VerdictActions {
   assess(): void
@@ -33,10 +33,13 @@ export function VerdictCard({
 }) {
   const { state } = useAppStore()
   const { connect } = useWalletActions()
-  const seconds = secondsLeft(quote, useClock(1000))
+  const now = useClock(500)
+  const seconds = secondsLeft(quote, now)
+  const readyToSign = canStartSigning(quote, now)
   const busy = !!state.loading
   const { assessment } = quote
-  const tone = assessment.allowed ? colors.accent : colors.warning
+  const direct = isUsdcOffer(state)
+  const tone = seconds && assessment.allowed ? colors.accent : colors.warning
 
   return (
     <Card style={{ borderColor: alpha(tone, '66') }}>
@@ -46,9 +49,9 @@ export function VerdictCard({
           <Label>{`${state.quantity} ${quote.market.symbol}`}</Label>
           <Chip label={!seconds ? 'Expired' : assessment.allowed ? 'Within your limit' : 'Ask for USDC'} color={tone} />
         </View>
-        <Small>Listed price says</Small>
+        <Small>CoinGecko market value</Small>
         <Text style={[text.value, styles.struck]}>{formatUsd(assessment.marketValue)}</Text>
-        <Small>Quoted minimum you'd receive</Small>
+        <Small>{direct ? 'Direct USDC payment' : 'Jupiter quoted minimum'}</Small>
         <Text style={[text.big, { color: tone }]}>
           {formatUsd(assessment.minimum)} <Text style={{ fontSize: 16, color: colors.muted }}>USDC</Text>
         </Text>
@@ -59,13 +62,13 @@ export function VerdictCard({
           </Small>
         </View>
         <Small>
-          {`Checked ${new Date(quote.quote.fetchedAt).toLocaleString()} · prices from CoinGecko, selling price from Jupiter`}
+          {`Checked ${new Date(quote.quote.fetchedAt).toLocaleString()} · Powered by CoinGecko API${direct ? '' : ' · Jupiter quote'}`}
         </Small>
       </View>
 
       {seconds ? <Small>Quote expires in {seconds}s</Small> :
         <Button title="Refresh expired quote" disabled={busy || !!state.orderId} onPress={actions.assess} />}
-      <PaydayTest key={quote.quote.fetchedAt} quote={quote} />
+      <PaydayTest quote={quote} expired={!seconds} refresh={actions.assess} />
       <Button
         secondary
         icon="share-outline"
@@ -80,11 +83,11 @@ export function VerdictCard({
         label="Money available to trade"
         value={quote.market.liquidityUsd == null ? 'Unavailable' : `$${quote.market.liquidityUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
       />
-      <Line label="Sold through" value={quote.quote.router} />
+      {!direct && <Line label="Sold through" value={quote.quote.router} />}
       <Bullets items={assessment.reasons} />
       <CoinGeckoAttribution />
       <Small>
-        This check uses prices under 30 seconds old, and PAYWISE gets a fresh quote before you convert. Network
+        Quotes expire after 30 seconds. PayWise checks again before conversion. Network
         fees (paid in SOL) and cash-out fees are not included. 1 USDC is treated as $1.
       </Small>
 
@@ -98,7 +101,9 @@ export function VerdictCard({
               onPress={() => actions.requestUsdc(quote)}
             />
           )}
-          {!seconds && <Button title="Refresh before signing or sharing" disabled={busy || !!state.orderId} onPress={actions.assess} />}
+          {seconds > 0 && assessment.allowed && !readyToSign && !acceptanceMatchesQuote(state) && (
+            <Button title="Refresh for more signing time" disabled={busy || !!state.orderId} onPress={actions.assess} />
+          )}
           {acceptanceMatchesQuote(state) ? (
             <>
               <Text style={text.success}>✓ You signed these terms · {shorten(state.acceptance!.owner)}</Text>
@@ -114,7 +119,7 @@ export function VerdictCard({
             <Button
               icon="create-outline"
               title={state.owner ? 'Sign these terms' : 'Connect to sign terms'}
-              disabled={busy || !seconds}
+              disabled={busy || !readyToSign}
               onPress={state.owner ? actions.signTerms : connect}
             />
           )}

@@ -7,7 +7,7 @@ import type { Acceptance, Quote, Receipt, SeekerProof } from './types'
 export const verdictText = (q: Quote) =>
   `${q.market.symbol} offer check: market valuation ${formatUsd(q.assessment.marketValue)}, minimum quoted proceeds ` +
   `${formatUsd(q.assessment.minimum)} USDC (−${bpsToPercent(q.assessment.lossBps)}%). Checked ${new Date(q.quote.fetchedAt).toISOString()} with PAYWISE: CoinGecko ` +
-  'market data vs a Jupiter quote. Quotes are not guaranteed until executed.'
+  (q.quote.router === 'Direct USDC' ? 'market data · direct USDC payment.' : 'market data vs a Jupiter quote. Quotes can change before execution.')
 
 export const usdcCounterofferText = (q: Quote, recipient: string) =>
   `Could we settle this payment in USDC instead? Current minimum quoted proceeds are ${formatUsd(q.assessment.minimum)} ` +

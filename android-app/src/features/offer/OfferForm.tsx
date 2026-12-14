@@ -10,6 +10,16 @@ import { layout } from '../../theme/theme'
 
 export function OfferForm({ onAssess }: { onAssess: () => void }) {
   const { state, update } = useAppStore()
+  const checking = state.loading === 'Checking the real price…'
+  const [waiting, setWaiting] = React.useState(false)
+  React.useEffect(() => {
+    if (!checking) {
+      setWaiting(false)
+      return
+    }
+    const timer = setTimeout(() => setWaiting(true), 4500)
+    return () => clearTimeout(timer)
+  }, [checking])
   const frozen = isFrozen(state)
   const policyFrozen = !!state.orderId || !!state.swap || !!state.loading || !!state.watch
   const showMintField = state.customMint || !isQuickToken(state.mint)
@@ -69,7 +79,7 @@ export function OfferForm({ onAssess }: { onAssess: () => void }) {
         numeric
         editable={!policyFrozen}
       />
-      <Button icon="search" title="Check real value" onPress={onAssess} disabled={!!state.loading || !!state.orderId} />
+      <Button icon="search" title={checking ? (waiting ? 'Still waiting for live prices…' : 'Checking CoinGecko and Jupiter…') : state.quote ? 'Refresh quote' : 'Check real value'} onPress={onAssess} disabled={!!state.loading || !!state.orderId} />
     </Card>
   )
 }

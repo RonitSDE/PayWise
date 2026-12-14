@@ -6,12 +6,11 @@ import * as Sharing from 'expo-sharing'
 import { captureRef } from 'react-native-view-shot'
 import { PublicKey } from '@solana/web3.js'
 import { paymentRequestText, signedTermsText, usdcCounterofferText, verdictText } from '../domain/shareText'
-import { requireCurrent } from '../domain/payday'
+import { requireCurrent, SIGNING_SECONDS } from '../domain/payday'
 import type { Quote } from '../domain/types'
 import { paywiseApi } from '../services/api/paywiseApi'
 import { signText } from '../services/wallet/walletService'
 import { SignedMessage, UNKNOWN_PAYER } from '../shared/messages'
-import { CLEARED_ASSESSMENT } from '../state/appState'
 import { hapticSuccess, useAppStore } from '../state/AppStore'
 import { isSeekerProofFresh, policyOf } from '../state/selectors'
 
@@ -33,16 +32,15 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
   return {
     assess: () =>
       run('Checking the real price…', async () => {
-        update(CLEARED_ASSESSMENT)
         const assessed = await paywiseApi.assess(mint, quantity, policyOf(state))
-        update({ quote: assessed })
+        update({ quote: assessed, intel: null })
       }),
 
     /** The recipient signs the exact token, quantity and minimum USDC they accept. No funds move. */
     signTerms: () =>
       run('Waiting for your wallet…', async () => {
         if (!owner || !quote) throw new Error('Check the offer first.')
-        requireCurrent(quote, true)
+        requireCurrent(quote, true, SIGNING_SECONDS)
         const payer = sender.trim() || UNKNOWN_PAYER
         if (payer !== UNKNOWN_PAYER) {
           new PublicKey(payer)
@@ -50,8 +48,9 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
         }
         const terms = { owner, payer, mint, amount: quote.amount, minimum: quote.assessment.minimum, at: Date.now() }
         const message = SignedMessage.offerAcceptance(terms)
+        // No second expiry check here: the user approved these exact terms while the quote was current, and an
+        // approval that takes longer than the quote's life must not be thrown away. No funds move when signing.
         const authorization = await signText(owner, message)
-        requireCurrent(quote, true)
         const accepted = await paywiseApi.acceptOffer({
           ...terms,
           payer: payer === UNKNOWN_PAYER ? undefined : payer,
