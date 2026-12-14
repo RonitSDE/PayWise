@@ -43,8 +43,8 @@ export function OfferScreen() {
       <OfferForm onAssess={actions.assess} />
       {quote && <VerdictCard quote={quote} verdictRef={verdictRef} actions={actions} />}
       {state.quote && <IntelligenceCard />}
-      {state.quote && !state.payment && !state.watch && !state.showJourney && <NextStepCard />}
-      {gettingPaid && (state.quote || state.payment) && <IncomeCard />}
+      {state.owner && state.quote && !state.payment && !state.watch && !state.showJourney && <NextStepCard />}
+      {state.owner && gettingPaid && (state.quote || state.payment) && <IncomeCard />}
     </>
   )
 }

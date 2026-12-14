@@ -1,4 +1,4 @@
-/** The only screen before a wallet is connected. Nothing else in the app is reachable until then. */
+/** The only screen before a wallet is connected. Guests can open a read-only quote. */
 import React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -23,7 +23,7 @@ const POINTS: { icon: IconName; title: string; detail: string }[] = [
   { icon: 'wallet-outline', title: 'Cover your bills', detail: 'Turn pay into USDC and set some aside for bills.' },
 ]
 
-export function WelcomeScreen() {
+export function WelcomeScreen({ preview }: { preview(): void }) {
   const { state } = useAppStore()
   const wallet = useWalletActions()
   const insets = useSafeAreaInsets()
@@ -69,6 +69,7 @@ export function WelcomeScreen() {
         </View>
 
         <View style={{ gap: 12 }}>
+          <Button title="Check an offer without a wallet" icon="search" disabled={busy} onPress={preview} />
           {SeekerButton && (
             <SeekerButton
               style={{ height: 56, width: '100%' }}

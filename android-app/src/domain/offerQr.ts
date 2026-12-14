@@ -30,6 +30,6 @@ export function parseOfferQr(raw: string): ScannedOffer {
   } catch {
     throw new Error('Offer QR contains an invalid address.')
   }
-  if (!isTokenQuantity(quantity)) throw new Error('Invalid offer amount.')
+  if (!isTokenQuantity(quantity) || !/[1-9]/.test(quantity)) throw new Error('Invalid offer amount.')
   return { mint, quantity, sender }
 }

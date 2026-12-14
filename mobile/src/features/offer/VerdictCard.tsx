@@ -9,7 +9,12 @@ import { useAppStore } from '../../state/AppStore'
 import { acceptanceMatchesQuote } from '../../state/selectors'
 import { alpha, colors, layout, text } from '../../theme/theme'
 
+import { PaydayTest } from './PaydayTest'
+import { useClock } from '../../hooks/useAppLifecycle'
+import { secondsLeft, exactUsdc } from '../../domain/payday'
+
 interface VerdictActions {
+  assess(): void
   shareVerdict(q: Quote): void
   requestUsdc(q: Quote): void
   signTerms(): void
@@ -28,6 +33,7 @@ export function VerdictCard({
 }) {
   const { state } = useAppStore()
   const { connect } = useWalletActions()
+  const seconds = secondsLeft(quote, useClock(1000))
   const busy = !!state.loading
   const { assessment } = quote
   const tone = assessment.allowed ? colors.accent : colors.warning
@@ -38,7 +44,7 @@ export function VerdictCard({
       <View ref={verdictRef} collapsable={false} style={styles.capture}>
         <View style={layout.row}>
           <Label>{`${state.quantity} ${quote.market.symbol}`}</Label>
-          <Chip label={assessment.allowed ? 'Within your limit' : 'Ask for USDC'} color={tone} />
+          <Chip label={!seconds ? 'Expired' : assessment.allowed ? 'Within your limit' : 'Ask for USDC'} color={tone} />
         </View>
         <Small>Listed price says</Small>
         <Text style={[text.value, styles.struck]}>{formatUsd(assessment.marketValue)}</Text>
@@ -57,11 +63,14 @@ export function VerdictCard({
         </Small>
       </View>
 
+      {seconds ? <Small>Quote expires in {seconds}s</Small> :
+        <Button title="Refresh expired quote" disabled={busy || !!state.orderId} onPress={actions.assess} />}
+      <PaydayTest key={quote.quote.fetchedAt} quote={quote} />
       <Button
         secondary
         icon="share-outline"
         title="Share result"
-        disabled={busy}
+        disabled={busy || !seconds}
         onPress={() => actions.shareVerdict(quote)}
       />
 
@@ -85,10 +94,11 @@ export function VerdictCard({
               secondary
               icon="swap-horizontal"
               title="Ask to be paid in USDC"
-              disabled={!state.owner || busy}
+              disabled={busy || !seconds}
               onPress={() => actions.requestUsdc(quote)}
             />
           )}
+          {!seconds && <Button title="Refresh before signing or sharing" disabled={busy || !!state.orderId} onPress={actions.assess} />}
           {acceptanceMatchesQuote(state) ? (
             <>
               <Text style={text.success}>✓ You signed these terms · {shorten(state.acceptance!.owner)}</Text>
@@ -100,21 +110,23 @@ export function VerdictCard({
                 onPress={actions.shareTerms}
               />
             </>
-          ) : (
+          ) : assessment.allowed && (
             <Button
               icon="create-outline"
-              title="Sign these terms"
-              disabled={busy}
+              title={state.owner ? 'Sign these terms' : 'Connect to sign terms'}
+              disabled={busy || !seconds}
               onPress={state.owner ? actions.signTerms : connect}
             />
           )}
-          <Small>Your wallet signs the token, the amount and the lowest USDC value you accept. No money moves.</Small>
-          {state.owner !== '' && (
+          {assessment.allowed && !acceptanceMatchesQuote(state) && <Small>
+            {state.quantity} {quote.market.symbol} · mint {state.mint} · minimum {exactUsdc(BigInt(assessment.minimum))} USDC · payer {state.sender.trim() || 'any wallet'}. No money moves.
+          </Small>}
+          {state.owner !== '' && assessment.allowed && (
             <Button
               secondary
               icon="paper-plane-outline"
               title="Send a payment request"
-              disabled={busy}
+              disabled={busy || !seconds}
               onPress={actions.sharePaymentRequest}
             />
           )}

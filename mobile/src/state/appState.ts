@@ -26,6 +26,7 @@ export interface SessionState {
 
   quote: Quote | null
   intel: Intelligence | null
+  previewTarget: string
   customMint: boolean
   showJourney: boolean
 
@@ -56,6 +57,7 @@ export const initialSession: SessionState = {
   notice: '',
   quote: null,
   intel: null,
+  previewTarget: '',
   customMint: false,
   showJourney: false,
   watch: null,
@@ -79,6 +81,7 @@ export const CLEARED_ASSESSMENT = { quote: null, intel: null } as const satisfie
 
 /** Everything that belongs to one payday journey; reset when it is archived. */
 export const CLEARED_JOURNEY = {
+  previewTarget: '',
   quote: null,
   intel: null,
   payment: null,

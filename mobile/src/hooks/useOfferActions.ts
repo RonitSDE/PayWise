@@ -1,10 +1,12 @@
 /** The offer check (verdict), signed terms, and the share actions around them. */
+import { useEffect } from 'react'
 import type React from 'react'
 import { Platform, Share, type View } from 'react-native'
 import * as Sharing from 'expo-sharing'
 import { captureRef } from 'react-native-view-shot'
 import { PublicKey } from '@solana/web3.js'
 import { paymentRequestText, signedTermsText, usdcCounterofferText, verdictText } from '../domain/shareText'
+import { requireCurrent } from '../domain/payday'
 import type { Quote } from '../domain/types'
 import { paywiseApi } from '../services/api/paywiseApi'
 import { signText } from '../services/wallet/walletService'
@@ -18,21 +20,29 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
   const { state, update, commit, run } = useAppStore()
   const { owner, mint, quantity, quote, sender } = state
 
+  // A slow market history call must not consume the signing window.
+  useEffect(() => {
+    if (!quote) return
+    let active = true
+    void paywiseApi.intelligence(mint).then(intel => {
+      if (active && intel.mint === mint) update({ intel })
+    }).catch(() => { /* Keep unavailable fields explicit. */ })
+    return () => { active = false }
+  }, [quote, mint, update])
+
   return {
     assess: () =>
       run('Checking the real price…', async () => {
         update(CLEARED_ASSESSMENT)
         const assessed = await paywiseApi.assess(mint, quantity, policyOf(state))
         update({ quote: assessed })
-        // Intelligence is supporting evidence: its absence never blocks the verdict.
-        const intel = await paywiseApi.intelligence(mint).catch(() => null)
-        update({ intel })
       }),
 
     /** The recipient signs the exact token, quantity and minimum USDC they accept. No funds move. */
     signTerms: () =>
       run('Waiting for your wallet…', async () => {
         if (!owner || !quote) throw new Error('Check the offer first.')
+        requireCurrent(quote, true)
         const payer = sender.trim() || UNKNOWN_PAYER
         if (payer !== UNKNOWN_PAYER) {
           new PublicKey(payer)
@@ -41,6 +51,7 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
         const terms = { owner, payer, mint, amount: quote.amount, minimum: quote.assessment.minimum, at: Date.now() }
         const message = SignedMessage.offerAcceptance(terms)
         const authorization = await signText(owner, message)
+        requireCurrent(quote, true)
         const accepted = await paywiseApi.acceptOffer({
           ...terms,
           payer: payer === UNKNOWN_PAYER ? undefined : payer,
@@ -60,6 +71,7 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
     /** Shares the verdict card as an image where possible, falling back to text. */
     shareVerdict: (q: Quote) =>
       run('Getting your result ready…', async () => {
+        requireCurrent(q)
         const message = verdictText(q)
         if (Platform.OS !== 'web' && verdictRef?.current) {
           try {
@@ -77,12 +89,14 @@ export function useOfferActions(verdictRef?: React.RefObject<React.ComponentRef<
 
     requestUsdc: (q: Quote) =>
       run('Preparing your USDC request…', async () => {
+        requireCurrent(q)
         await Share.share({ message: usdcCounterofferText(q, owner) })
       }),
 
     sharePaymentRequest: () =>
       run('Opening share sheet…', async () => {
         if (!owner || !quote) throw new Error('Check the offer first.')
+        requireCurrent(quote, true)
         await Share.share({ message: paymentRequestText(owner, quantity, mint, quote.market.symbol) })
       }),
   }

@@ -47,9 +47,11 @@ export function IntelligenceCard() {
       ) : (
         <Small>More details aren't available right now. Check the offer again to retry.</Small>
       )}
+      {state.bills.length > 0 && <>
       <Line label="Your upcoming bills" value={formatUsd(coverage(state).total)} />
       <Line label="Still short if you take this" value={formatUsd(projectedShortfall(state))} tone={colors.warning} />
-      <Small>Uses what you've already set aside. Fees not included.</Small>
+      <Small>Uses the last checked reserve or zero if unchecked. Fees excluded.</Small>
+      </>}
     </Card>
   )
 }

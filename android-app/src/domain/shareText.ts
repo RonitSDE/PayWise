@@ -6,12 +6,12 @@ import type { Acceptance, Quote, Receipt, SeekerProof } from './types'
 
 export const verdictText = (q: Quote) =>
   `${q.market.symbol} offer check: market valuation ${formatUsd(q.assessment.marketValue)}, minimum quoted proceeds ` +
-  `${formatUsd(q.assessment.minimum)} USDC (−${bpsToPercent(q.assessment.lossBps)}%). Checked with PAYWISE: CoinGecko ` +
+  `${formatUsd(q.assessment.minimum)} USDC (−${bpsToPercent(q.assessment.lossBps)}%). Checked ${new Date(q.quote.fetchedAt).toISOString()} with PAYWISE: CoinGecko ` +
   'market data vs a Jupiter quote. Quotes are not guaranteed until executed.'
 
 export const usdcCounterofferText = (q: Quote, recipient: string) =>
   `Could we settle this payment in USDC instead? Current minimum quoted proceeds are ${formatUsd(q.assessment.minimum)} ` +
-  `against a market valuation of ${formatUsd(q.assessment.marketValue)}. Recipient: ${recipient}. ` +
+  `against a market valuation of ${formatUsd(q.assessment.marketValue)}. ${recipient ? 'Recipient: ' + recipient + '. ' : ''}` +
   'Please confirm the agreed amount before sending.'
 
 /** Solana Pay transfer request URI (https://docs.solanapay.com/spec). */

@@ -1,6 +1,6 @@
 /**
  * Root component: store provider, app-wide effects and the gate.
- * Shows nothing but the connect screen until a wallet is connected.
+ * Guests can only access the offer preview.
  */
 import React, { useEffect, useRef } from 'react'
 import {
@@ -12,7 +12,8 @@ import {
   StatusBar,
   View,
 } from 'react-native'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Button } from "../components/ui"
+import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityScreen } from '../features/activity/ActivityScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { BillFormModal } from '../features/modals/BillFormModal'
@@ -41,7 +42,7 @@ function ActiveTab({ tab, now }: { tab: Tab; now: number }) {
 }
 
 function Shell() {
-  const { state } = useAppStore()
+  const { state, update } = useAppStore()
   const { refreshPlan } = useReserveActions()
   const now = useClock()
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
@@ -60,7 +61,18 @@ function Shell() {
         <ActivityIndicator color={colors.accent} />
       </View>
     )
-  if (!state.owner) return <WelcomeScreen />
+  if (!state.owner && state.tab !== 'offer') return <WelcomeScreen preview={() => update({ tab: 'offer' })} />
+  if (!state.owner) return (
+    <SafeAreaView style={layout.safe}>
+      <ScrollView contentContainerStyle={layout.content} keyboardShouldPersistTaps="handled">
+        <Button title="Back to welcome" secondary disabled={!!state.loading} onPress={() => update({ tab: 'home' })} />
+        <Notices />
+        <OfferScreen />
+      </ScrollView>
+      <BusyBar />
+      <ScannerModal />
+    </SafeAreaView>
+  )
 
   return (
     <View style={layout.safe}>

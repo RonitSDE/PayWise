@@ -48,6 +48,8 @@ export function OfferForm({ onAssess }: { onAssess: () => void }) {
         numeric
         editable={!frozen}
       />
+      {state.sender !== '' && <Field label="Payer wallet from offer" value={state.sender}
+        editable={!frozen} onChangeText={sender => update({ sender })} />}
       <Label>How much below market price is OK?</Label>
       <View style={layout.wrap}>
         {HAIRCUT_PRESETS.map((preset) => (
