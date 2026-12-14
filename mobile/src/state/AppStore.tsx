@@ -7,6 +7,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react'
 import * as Haptics from 'expo-haptics'
+import { describeError, logEvent } from '../services/diagnostics'
 import { friendlyError } from '../services/errors'
 import { journeyStore, pickJourney } from '../services/storage/journeyStore'
 import { initialState, type AppState } from './appState'
@@ -50,7 +51,10 @@ export function AppStoreProvider({ children }: React.PropsWithChildren) {
       busy.current = true
       update({ loading: label, notice: '' })
       task()
-        .catch((error: unknown) => update({ notice: friendlyError(error) }))
+        .catch((error: unknown) => {
+          logEvent(`task "${label}" failed: ${describeError(error)}`)
+          update({ notice: friendlyError(error) })
+        })
         .finally(() => {
           busy.current = false
           update({ loading: '' })

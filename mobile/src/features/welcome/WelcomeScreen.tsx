@@ -3,6 +3,7 @@ import React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandMark, Button, Icon, type IconName, Small } from '../../components/ui'
+import { DiagnosticsPanel } from '../../components/DiagnosticsPanel'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { journeyStore } from '../../services/storage/journeyStore'
 import { SeekerConnectButton } from '../../services/wallet/seekerConnect'
@@ -92,6 +93,7 @@ export function WelcomeScreen({ preview }: { preview(): void }) {
           />
           <Button secondary title="Check an offer without a wallet" icon="search" disabled={busy} onPress={preview} />
           {state.notice !== '' && <Text style={[text.warning, { textAlign: 'center' }]}>{state.notice}</Text>}
+          {state.notice !== '' && <DiagnosticsPanel />}
           <Small style={{ textAlign: 'center' }}>
             Works with Phantom, Solflare and other Solana wallets. PayWise never holds your money or keys.
           </Small>

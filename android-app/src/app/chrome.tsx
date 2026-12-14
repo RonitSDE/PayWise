@@ -2,6 +2,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { DiagnosticsPanel } from '../components/DiagnosticsPanel'
 import { BrandMark, Icon, type IconName } from '../components/ui'
 import { shorten } from '../domain/format'
 import { isSeekerDevice } from '../services/wallet/seekerConnect'
@@ -45,7 +46,10 @@ export function Notices() {
   return (
     <View style={[styles.banner, { alignItems: 'flex-start' }]}>
       <Icon name="information-circle-outline" size={20} color={colors.warning} />
-      <Text style={[text.body, { flex: 1 }]}>{state.notice}</Text>
+      <View style={{ flex: 1, gap: 6 }}>
+        <Text style={text.body}>{state.notice}</Text>
+        <DiagnosticsPanel />
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
