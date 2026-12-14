@@ -1,14 +1,9 @@
 /** Builds, simulates, signs and sends the USDC transfer into the user's reserve wallet. */
 import { Connection, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js'
-import {
-  createAssociatedTokenAccountIdempotentInstruction,
-  createTransferCheckedInstruction,
-  getAssociatedTokenAddressSync,
-} from '@solana/spl-token'
+import { reserveInstructions } from './usdc'
 import { env } from '../../config/env'
 import { transferOutcome, type TransferOutcome } from '../../domain/transferOutcome'
 import { encodeBase58 } from '../../shared/base58'
-import { USDC_DECIMALS, USDC_MINT } from '../../shared/constants'
 import { signTransactionExactly } from './walletService'
 
 export const connection = new Connection(env.rpcUrl, 'confirmed')
@@ -40,10 +35,7 @@ export async function transferToReserve(
 
   const sender = new PublicKey(owner)
   const destination = new PublicKey(reserve)
-  const mint = new PublicKey(USDC_MINT)
-  const sourceAta = getAssociatedTokenAddressSync(mint, sender)
-  const destinationAta = getAssociatedTokenAddressSync(mint, destination)
-
+  const { sourceAta, instructions } = reserveInstructions(sender, destination, micros)
   const balance = await connection.getTokenAccountBalance(sourceAta, 'confirmed')
   if (BigInt(balance.value.amount) < micros) throw new Error('Not enough USDC in your main wallet.')
 
@@ -52,10 +44,7 @@ export async function transferToReserve(
     new TransactionMessage({
       payerKey: sender,
       recentBlockhash: blockhash,
-      instructions: [
-        createAssociatedTokenAccountIdempotentInstruction(sender, destinationAta, destination, mint),
-        createTransferCheckedInstruction(sourceAta, mint, destinationAta, sender, micros, USDC_DECIMALS),
-      ],
+      instructions,
     }).compileToV0Message(),
   )
   const simulation = await connection.simulateTransaction(tx, { sigVerify: false })

@@ -15,7 +15,7 @@ npm install
 npx expo install expo-camera expo-notifications expo-secure-store expo-haptics expo-sharing react-native-view-shot \
   @react-native-async-storage/async-storage react-native-get-random-values react-native-url-polyfill expo-dev-client \
   react-native-safe-area-context @expo/vector-icons
-npm install @solana/web3.js@1 @solana/spl-token@0.4 @solana-mobile/mobile-wallet-adapter-protocol-web3js \
+npm install @solana/web3.js@1 @solana-mobile/mobile-wallet-adapter-protocol-web3js \
   @solana-mobile/seeker-connect-react-native buffer
 # The template's react-native-snackbar (used only by its sample screens) breaks R8 release builds.
 npm uninstall react-native-snackbar
@@ -32,7 +32,7 @@ node --input-type=module - <<'JS'
 import fs from 'node:fs'
 const p = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 p.name = 'paywise'
-p.version = '0.7.2'
+p.version = '0.7.3'
 p.main = './index.js'
 p.scripts = {
   ...p.scripts,
