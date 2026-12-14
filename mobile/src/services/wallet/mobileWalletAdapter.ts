@@ -1,10 +1,12 @@
 /** Mobile Wallet Adapter: works with any installed Solana wallet (Phantom, Solflare, Fake Wallet, ...). */
 import { PublicKey } from '@solana/web3.js'
 import { transact, type Web3MobileWallet } from '@solana-mobile/mobile-wallet-adapter-protocol-web3js'
+import { env } from '../../config/env'
 import { fromBase64, toBase64 } from './bytes'
 import type { WalletSigner } from './types'
 
-const IDENTITY = { name: 'PayWise' }
+/** Wallets such as Phantom show the dapp's name and domain in the connect prompt; without a uri some never show it. */
+const IDENTITY = { name: 'PayWise', uri: env.dappUrl || env.apiUrl || undefined }
 const CHAIN = 'solana:mainnet'
 
 /** Authorizes the session and, when `expected` is given, refuses to continue if the wallet switched accounts. */
