@@ -2,8 +2,8 @@
 // Optional plugins are build-time switches:
 //   PAYWISE_ENABLE_WIDGET=1     adds the Android home-screen widget
 //   PAYWISE_KEYSTORE_PATH=...   signs release builds with your keystore (see scripts/build-release-apk.sh)
-const VERSION = '0.7.2'
-const DEFAULT_VERSION_CODE = 720
+const VERSION = '0.7.3'
+const DEFAULT_VERSION_CODE = 730
 
 /** Plugins this file configures itself; the template's copies are dropped to avoid duplicates. */
 const MANAGED_PLUGINS = ['expo-router', 'expo-camera', 'expo-notifications']

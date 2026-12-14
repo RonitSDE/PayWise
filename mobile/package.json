@@ -1,6 +1,6 @@
 {
   "name": "paywise-mobile-checks",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "Typecheck and unit tests for the PAYWISE app source in CI. The runnable Android app is android-app/, created by scripts/bootstrap-android.sh.",
   "scripts": {
@@ -13,7 +13,6 @@
     "@react-native-async-storage/async-storage": "3.1.1",
     "@solana-mobile/mobile-wallet-adapter-protocol-web3js": "3.0.2",
     "@solana-mobile/seeker-connect-react-native": "0.2.0",
-    "@solana/spl-token": "0.4.15",
     "@solana/web3.js": "1.99.0",
     "@types/react": "19.3.3",
     "buffer": "6.0.3",

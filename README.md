@@ -12,7 +12,19 @@ Check → Sign terms → Receive → Verify → Convert to USDC → Reserve for 
 
 PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until the user approves it in their wallet.
 
-> **APK:** `<link>` · **Demo video:** `<link>` · **Backend:** [paywise-8zvi.onrender.com](https://paywise-8zvi.onrender.com/health) · **Commit:** `6cf9356` · **APK SHA-256:** `babd95ac…3e91a2` ([build record](docs/evidence/apk-v0.7.2.md))
+<!-- release-start -->
+**Android 0.7.3 source candidate.** APK and phone recording await device validation. [Release and demo instructions](docs/SEEKER.md)
+<!-- release-end -->
+
+## Try a two-SOL offer
+
+Open **Check an offer without a wallet**, tap **Scan QR** and scan this example from a second screen. Or select SOL and enter 2. Tap **Check real value**, enter a private target and see what happens if the quote drops 10%. The QR fills in a fictional payer. Clear it before signing your own terms. No funds move on scan.
+
+<img width="228" src="docs/offer.png" alt="Sample two SOL payment offer for the PayWise scanner">
+
+## New work since 1 December 2026
+
+This 0.7.3 update builds on the supplied 0.7.2 snapshot at `05ea58cf9faf70077f8ce66bad33e7f27f9d7474`. It opens guest scanning, translates CoinGecko hourly ranges into private bill scenarios, checks quote expiry before and after wallet signing, and keeps slow market history off the signing path. The Android release workflow now checks both source trees. Prior validation records apply only to their named versions.
 
 ## Repository
 
@@ -58,9 +70,10 @@ docker build -f backend/Dockerfile -t paywise-api .
 npm --prefix mobile ci --ignore-scripts --legacy-peer-deps
 npm --prefix mobile run check        # typecheck + unit tests, no Android toolchain needed
 
-bash scripts/bootstrap-android.sh    # official template + PAYWISE overlay → android-app/
+bash scripts/check-overlay.sh        # android-app is already included
 cd android-app && cp .env.example .env   # EXPO_PUBLIC_API_URL=https://your-backend
-npx expo prebuild && npx expo run:android
+npm ci --legacy-peer-deps
+npx expo prebuild --platform android && npx expo run:android
 ```
 
 To build a signed release APK, set `PAYWISE_KEYSTORE_PATH`, `PAYWISE_KEYSTORE_PASSWORD` and `PAYWISE_KEY_ALIAS`, then run `bash scripts/build-release-apk.sh`. The keystore must live outside the repo. See the [Solana Mobile guide to building and signing an APK](https://docs.solanamobile.com/dapp-store/build-and-sign-an-apk).
@@ -100,10 +113,13 @@ All endpoints except `/health` are `POST` with a JSON body. Errors are `{ code, 
 | `/v1/reserve/proof` · `/v1/reserve-balance` · `/v1/plan` · `/v1/reserve/verify` | Reserve ownership, balance, plan and verified transfer |
 | `/v1/seeker/challenge` · `/v1/seeker/verify` | Seeker Genesis Token check |
 
-## How CoinGecko and Solana Mobile are used
+## How CoinGecko API is used
 
 - **CoinGecko** (`/onchain/networks/solana/tokens/{mint}` plus `/pools`, `/info`, `/ohlcv/hour`, `/trades`, and `/onchain/wallets/{address}/balances`) supplies the market value and risk signals. Missing data stays "unavailable" and is never estimated. Every card that shows CoinGecko data links "Powered by CoinGecko API".
-- **Mobile Wallet Adapter** connects any Solana wallet. The app uses `authorize`, `signMessages` for terms, claims and proofs, and `signTransactions` for the swap and the reserve transfer, and it rejects a changed account or a changed transaction message.
+
+## How Solana Mobile is used
+
+- **Mobile Wallet Adapter** connects compatible Android wallets. The app uses `authorize`, `signMessages` for terms, claims and proofs, and `signTransactions` for the swap and the reserve transfer, and it rejects a changed account or a changed transaction message.
 - **Seeker Connect** shows the native "Connect with Seeker" button on Seeker devices. The **Seeker Genesis Token** check (`@solana-mobile/skr-genesis-token`) adds a "◆ SEEKER ✓" badge. No feature is locked behind it.
 - **Phone features:** camera QR scanning, share sheet, local notifications, haptics, secure storage, and an optional home-screen widget (`PAYWISE_ENABLE_WIDGET=1`).
 
