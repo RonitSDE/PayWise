@@ -78,7 +78,7 @@ export function VerdictCard({
       <Line label="Likely amount" value={formatUsd(assessment.expected)} />
       <Line
         label="Money available to trade"
-        value={quote.market.liquidityUsd == null ? 'Unavailable' : `$${quote.market.liquidityUsd.toLocaleString()}`}
+        value={quote.market.liquidityUsd == null ? 'Unavailable' : `$${quote.market.liquidityUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
       />
       <Line label="Sold through" value={quote.quote.router} />
       <Bullets items={assessment.reasons} />
