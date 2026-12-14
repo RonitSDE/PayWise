@@ -53,7 +53,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     ...elevation,
   },
-  connector: { position: 'absolute', top: 13, right: '50%', left: '-50%', height: 2, backgroundColor: colors.line },
+  // Spans the gap between the previous circle and this one, stopping short of both (circle radius 13 + 4 gap).
+  connector: {
+    position: 'absolute',
+    top: 12,
+    left: '-50%',
+    right: '50%',
+    marginLeft: 17,
+    marginRight: 17,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: colors.line,
+  },
   step: { flex: 1, alignItems: 'center', gap: 6 },
   dot: {
     width: 26,

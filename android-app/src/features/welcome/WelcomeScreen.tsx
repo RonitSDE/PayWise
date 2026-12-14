@@ -69,7 +69,6 @@ export function WelcomeScreen({ preview }: { preview(): void }) {
         </View>
 
         <View style={{ gap: 12 }}>
-          <Button title="Check an offer without a wallet" icon="search" disabled={busy} onPress={preview} />
           {SeekerButton && (
             <SeekerButton
               style={{ height: 56, width: '100%' }}
@@ -91,6 +90,7 @@ export function WelcomeScreen({ preview }: { preview(): void }) {
               wallet.connect()
             }}
           />
+          <Button secondary title="Check an offer without a wallet" icon="search" disabled={busy} onPress={preview} />
           {state.notice !== '' && <Text style={[text.warning, { textAlign: 'center' }]}>{state.notice}</Text>}
           <Small style={{ textAlign: 'center' }}>
             Works with Phantom, Solflare and other Solana wallets. PayWise never holds your money or keys.
