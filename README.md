@@ -78,6 +78,39 @@ npx expo prebuild --platform android && npx expo run:android
 
 To build a signed release APK, set `PAYWISE_KEYSTORE_PATH`, `PAYWISE_KEYSTORE_PASSWORD` and `PAYWISE_KEY_ALIAS`, then run `bash scripts/build-release-apk.sh`. The keystore must live outside the repo. See the [Solana Mobile guide to building and signing an APK](https://docs.solanamobile.com/dapp-store/build-and-sign-an-apk).
 
+## Release build: v0.7.3
+
+| | |
+|---|---|
+| File | `PAYWISE-v0.7.3-final.apk` (attach to the GitHub release; never commit it) |
+| Version | 0.7.3, version code 730, package `app.paywise.mobile` |
+| ABI | arm64-v8a (Solana Seeker and modern Android phones) |
+| Size | 55,799,869 bytes |
+| APK SHA-256 | `363123293565c85c87b6e46f96dbadbd7c16ad5fd7d9c7b6122a4055ce536662` |
+| Signing certificate SHA-256 | `87cb5f0099e13509b6932bbd74fa7699dcf624937d3af7b2471a4ef6718d6fa0` |
+| Built from | commit `fbab416` |
+| Backend | `https://paywise-8zvi.onrender.com` (Render, Docker) with Neon Postgres |
+
+Check a download with `shasum -a 256 PAYWISE-v0.7.3-final.apk` and the signer with `apksigner verify --print-certs PAYWISE-v0.7.3-final.apk`. Both values must match the table.
+
+Live backend checks: `curl https://paywise-8zvi.onrender.com/health` returns `{"ok":true,"configured":true,"database":"ok","network":"mainnet-beta"}`, and `npm --prefix backend run smoke -- https://paywise-8zvi.onrender.com` passes 10 of 10.
+
+## Final deployment, step by step
+
+The backend is already live. These steps take the signed APK to the Solana dApp Store.
+
+1. **Back up the signing key.** Copy `~/.paywise` (keystore and its passwords) to offline storage. Without it, the app can never be updated under the same package.
+2. **Keep the backend awake.** Render's free tier sleeps after 15 minutes. Create a free job at [cron-job.org](https://cron-job.org) that loads `https://paywise-8zvi.onrender.com/health` every 10 minutes. In Render → Environment, confirm `TRUST_PROXY_HOPS=1`.
+3. **Prepare a wallet.** On an Android phone, install [Phantom](https://phantom.com) or Solflare from the Play Store. Create two accounts: **A** receives pay and **B** is the reserve wallet. Fund A with about $10 of SOL.
+4. **Install the APK.** Copy `PAYWISE-v0.7.3-final.apk` to the phone and open it, allowing "Install unknown apps" for the app you opened it from. Or, with USB debugging on: `adb install PAYWISE-v0.7.3-final.apk`.
+5. **Run the real flow.** Check offer → Connect wallet (A) → Sign terms → receive the payment from a second wallet → Get paid → Convert to USDC → Set aside to B. Save every transaction signature and open it on [solscan.io](https://solscan.io).
+6. **Record the demo video.** Turn on Do Not Disturb, then use the phone's screen recorder and follow the script in [docs/SEEKER.md](docs/SEEKER.md) (about 2 minutes). Never show a recovery phrase or PIN. Upload to YouTube as **Unlisted**; the submission check accepts YouTube, Loom or X links.
+7. **Take three screenshots** on the phone: the quote, the bill scenario and the signed terms. Save them as `docs/evidence/quote.png`, `docs/evidence/stress.png` and `docs/evidence/signed.png`.
+8. **Publish the APK.** On GitHub, open Releases → Draft a new release, use tag `v0.7.3`, attach `PAYWISE-v0.7.3-final.apk` and its `.sha256` file, and publish.
+9. **Bind the README to the release.** Run `node scripts/submission.mjs dist/PAYWISE-v0.7.3-final.apk <APK_URL> <VIDEO_URL> $(git rev-parse fbab416)`. It checks that the uploaded APK matches the local file, then fills in the release block at the top of this README. Commit that change on its own.
+10. **Submit to the dApp Store.** At [publish.solanamobile.com](https://publish.solanamobile.com), connect the publisher wallet, create the app, upload the APK, icon, screenshots and description, then submit for review.
+11. **Hand over.** Send the reviewer the repository link, the release link, the video link, the Solscan links and [docs/evidence/validate-live-v0.7.2.json](docs/evidence/validate-live-v0.7.2.json).
+
 ## Configuration
 
 | Variable | Where | Purpose |
