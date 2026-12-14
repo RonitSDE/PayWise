@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build, sign and verify the PAYWISE release APK. Run from the repo root after scripts/bootstrap-android.sh.
+# Build, sign and verify the PAYWISE release APK. Run from the repo root using the included android-app.
 # Needs JDK 17+, the Android SDK, and these variables (never commit them):
 #   PAYWISE_KEYSTORE_PATH      absolute path to your release keystore, outside this repo
 #   PAYWISE_KEYSTORE_PASSWORD  keystore password
 #   PAYWISE_KEY_ALIAS          key alias
 #   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
-#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 720, from app.config.js)
+#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 730, from app.config.js)
 #   PAYWISE_ARM64_ONLY=1       optional; build for arm64-v8a only (Seeker and modern phones), about a third the size
 # Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.
 set -euo pipefail
@@ -26,7 +26,7 @@ if [[ -z "$API" && -f "$APP/.env" ]]; then API="$(grep -E '^EXPO_PUBLIC_API_URL=
 
 export PAYWISE_KEYSTORE_PATH PAYWISE_KEYSTORE_PASSWORD PAYWISE_KEY_ALIAS
 cd "$APP"
-npm ci
+if [[ "${PAYWISE_INSTALLED:-}" != 1 ]]; then npm ci --legacy-peer-deps; fi
 npm run paywise:typecheck
 npm run paywise:test
 npx expo prebuild --platform android --clean --no-install
@@ -48,6 +48,7 @@ VERSION="$(node -p "require('./package.json').version")"
 SUFFIX=""; [[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]] && SUFFIX="-arm64"
 OUT="$ROOT/dist/PAYWISE-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT"
+(cd "$ROOT/dist" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
 echo "APK:     $OUT"
 echo "Size:    $(wc -c <"$OUT") bytes"
 echo "SHA-256: $(sha256sum "$OUT" | cut -d' ' -f1)"

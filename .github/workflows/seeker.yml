@@ -1,0 +1,54 @@
+name: Build Seeker release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment: seeker-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check source and API
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+        run: |
+          bash scripts/check-overlay.sh
+          [[ "$EXPO_PUBLIC_API_URL" =~ ^https://[a-zA-Z0-9.-]+$ ]]
+          curl -fsS --max-time 60 "$EXPO_PUBLIC_API_URL/health" | jq -e '.ok == true and .configured == true and .database == "ok"'
+      - name: Install reviewed lockfile before providing credentials
+        run: npm --prefix android-app ci --legacy-peer-deps
+      - name: Build and verify
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          PAYWISE_KEYSTORE_B64: ${{ secrets.PAYWISE_KEYSTORE_B64 }}
+          PAYWISE_KEYSTORE_PASSWORD: ${{ secrets.PAYWISE_KEYSTORE_PASSWORD }}
+          PAYWISE_KEY_PASSWORD: ${{ secrets.PAYWISE_KEY_PASSWORD }}
+          PAYWISE_KEY_ALIAS: ${{ secrets.PAYWISE_KEY_ALIAS }}
+          PAYWISE_ARM64_ONLY: '1'
+          PAYWISE_INSTALLED: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          umask 077
+          export PAYWISE_KEYSTORE_PATH="$RUNNER_TEMP/paywise.jks"
+          trap 'rm -f "$PAYWISE_KEYSTORE_PATH"' EXIT
+          printf '%s' "$PAYWISE_KEYSTORE_B64" | base64 --decode > "$PAYWISE_KEYSTORE_PATH"
+          unset PAYWISE_KEYSTORE_B64
+          test -s "$PAYWISE_KEYSTORE_PATH"
+          bash scripts/build-release-apk.sh
+          git rev-parse HEAD > dist/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paywise-arm64
+          path: dist/
+          if-no-files-found: error
