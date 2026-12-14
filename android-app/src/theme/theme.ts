@@ -1,25 +1,25 @@
 import { StyleSheet } from 'react-native'
 
-/** Light theme. `accent` is the one brand color (deep green); `onAccent` is text on accent or ink fills. */
+/** Dark theme from the PayWise brand art: deep forest green surfaces, one lime accent. `onAccent` is text on lime fills. */
 export const colors = {
-  bg: '#F3F6F5',
-  surface: '#FFFFFF',
-  raised: '#EEF3F1',
-  line: '#E2E9E6',
-  ink: '#0C1C17',
-  muted: '#5B6C65',
-  placeholder: '#8A9A93',
-  border: '#CBD7D2',
-  accent: '#0A8F62',
-  brandMark: '#3CF2A6',
-  onAccent: '#FFFFFF',
-  soft: '#E6F5EE',
-  accentDeep: '#06704C',
-  warning: '#A86200',
-  warningBorder: '#EBCB94',
-  warningSurface: '#FFF7E8',
-  error: '#C73A2F',
-  scrim: '#0E1E1999',
+  bg: '#0A1F17',
+  surface: '#112A20',
+  raised: '#173428',
+  line: '#21402F',
+  ink: '#F2F8EE',
+  muted: '#A7BDAF',
+  placeholder: '#6E8A7B',
+  border: '#2B4D3C',
+  accent: '#B6F23E',
+  brandMark: '#B6F23E',
+  onAccent: '#0A1F17',
+  soft: '#1D3A1F',
+  accentDeep: '#93D11F',
+  warning: '#F7B84B',
+  warningBorder: '#6B5222',
+  warningSurface: '#2A2413',
+  error: '#FF7A6B',
+  scrim: '#000000B3',
 } as const
 
 /** Appends an alpha byte to a 6-digit hex color, e.g. alpha(colors.accent, '55'). */
@@ -29,8 +29,8 @@ export const radius = { card: 22, control: 16, input: 14, pill: 999 } as const
 
 /** One soft, low elevation for raised surfaces (cards, tab bar). Subtle on purpose: the app is a ledger, not a toy. */
 export const elevation = {
-  shadowColor: '#0C1C17',
-  shadowOpacity: 0.06,
+  shadowColor: '#000000',
+  shadowOpacity: 0.28,
   shadowRadius: 14,
   shadowOffset: { width: 0, height: 4 },
   elevation: 2,

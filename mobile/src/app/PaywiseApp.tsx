@@ -109,7 +109,7 @@ function Shell() {
 export default function PaywiseApp() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle="light-content" />
       <AppStoreProvider>
         <Shell />
       </AppStoreProvider>

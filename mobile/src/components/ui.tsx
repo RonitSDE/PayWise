@@ -192,7 +192,7 @@ export function ExternalLink({ label, url }: { label: string; url: string }) {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.accent,
     borderRadius: radius.control,
     minHeight: 52,
     flexDirection: 'row',

@@ -22,7 +22,7 @@ export function PaydayTest({ quote }: { quote: Quote }) {
   }
   const result = stress(BigInt(quote.assessment.minimum), bills, total ? reserve ?? 0n : 0n, drop)
   const short = result.margin < 0n
-  const tone = short ? colors.warning : '#066449'
+  const tone = short ? colors.warning : colors.accent
   return (
     <View style={{ padding: 16, borderRadius: 16, gap: 12, backgroundColor: short ? colors.warningSurface : colors.soft }}>
       <Text style={text.heading}>Will this cover my bills?</Text>
