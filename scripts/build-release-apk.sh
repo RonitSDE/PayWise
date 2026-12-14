@@ -5,7 +5,7 @@
 #   PAYWISE_KEYSTORE_PASSWORD  keystore password
 #   PAYWISE_KEY_ALIAS          key alias
 #   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
-#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 730, from app.config.js)
+#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 750, from app.config.js)
 #   PAYWISE_ARM64_ONLY=1       optional; build for arm64-v8a only (Seeker and modern phones), about a third the size
 #   EXPO_PUBLIC_SOLANA_NETWORK=devnet  optional; a devnet test build (point EXPO_PUBLIC_API_URL at a devnet backend)
 # Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.
@@ -42,11 +42,15 @@ SIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 |
 [[ -n "$SIGNER" ]] || fail "apksigner not found. Set ANDROID_HOME to your Android SDK."
 CERTS="$("$SIGNER" verify --print-certs "$APK")"
 echo "$CERTS"
+grep -Fqi "Signer #1 certificate SHA-256 digest: 87cb5f0099e13509b6932bbd74fa7699dcf624937d3af7b2471a4ef6718d6fa0" <<<"$CERTS" || fail "Unexpected release certificate. Check the 0.7.2 signing identity."
 if grep -qi "Android Debug" <<<"$CERTS"; then fail "APK is signed with the debug key"; fi
 
 mkdir -p "$ROOT/dist"
 VERSION="$(node -p "require('./package.json').version")"
-SUFFIX=""; [[ "${EXPO_PUBLIC_SOLANA_NETWORK:-}" == "devnet" ]] && SUFFIX="-devnet"
+# The network is baked in like the API URL: name devnet builds so they can never pass for a release.
+NETWORK="${EXPO_PUBLIC_SOLANA_NETWORK:-}"
+if [[ -z "$NETWORK" && -f "$APP/.env" ]]; then NETWORK="$(grep -E '^EXPO_PUBLIC_SOLANA_NETWORK=' "$APP/.env" | tail -1 | cut -d= -f2-)"; fi
+SUFFIX=""; [[ "$NETWORK" == "devnet" ]] && SUFFIX="-devnet"
 [[ "${PAYWISE_ARM64_ONLY:-}" == "1" ]] && SUFFIX="$SUFFIX-arm64"
 OUT="$ROOT/dist/PAYWISE-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT"
