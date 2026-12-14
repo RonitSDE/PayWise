@@ -54,7 +54,8 @@ export const acceptanceMatchesQuote = (s: AppState) => {
 
 export const journeySteps = (s: AppState): Step[] => [
   { label: 'Check', done: !!s.quote },
-  { label: 'Sign', done: acceptanceMatchesQuote(s) },
+  // Once a payment is claimed under signed terms, signing stays done even if a later refresh moves the quote.
+  { label: 'Sign', done: acceptanceMatchesQuote(s) || (!!s.acceptance && !!s.payment) },
   { label: 'Get paid', done: !!s.payment },
   { label: 'Convert', done: !!s.payment && (isUsdcOffer(s) || !!s.swap) },
   { label: 'Set aside', done: !!s.receipt },

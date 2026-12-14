@@ -28,6 +28,15 @@ test('journey steps track progress', () => {
   assert.deepEqual(steps.map((s) => s.done), [false, false, true, true, false])
 })
 
+test('signing stays done after a payment even when a later refresh lowers the quote', () => {
+  const owner = 'Owner1111111111111111111111111111111111111'
+  const acceptance = { verified: true, owner, payer: 'P', mint: SOL_MINT, amount: '1000', minimum: '900', at: 1, digest: 'd', message: 'm', authorization: 'a' } as unknown as AppState['acceptance']
+  const lower = { amount: '1000', assessment: { minimum: '850' } } as unknown as AppState['quote']
+  const before = live({ owner, mint: SOL_MINT, quote: lower, acceptance })
+  assert.equal(journeySteps(before)[1]!.done, false)
+  assert.equal(journeySteps({ ...before, payment: receipt('1000') })[1]!.done, true)
+})
+
 test('coverage is unknown until the reserve is checked, then capped at the bill total', () => {
   const bills = [{ id: 'a', name: 'A', amount: '100', due: '2026-12-20' }]
   assert.equal(coverage(live({ bills })).covered, null)
