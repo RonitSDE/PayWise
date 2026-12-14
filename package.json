@@ -1,6 +1,6 @@
 {
   "name": "paywise",
-  "version": "0.7.3",
+  "version": "0.7.5",
   "private": true,
   "description": "Know what you earn. Reserve what you need. Non-custodial payday app for people paid in Solana tokens.",
   "scripts": {

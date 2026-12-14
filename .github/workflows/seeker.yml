@@ -26,6 +26,10 @@ jobs:
           bash scripts/check-overlay.sh
           [[ "$EXPO_PUBLIC_API_URL" =~ ^https://[a-zA-Z0-9.-]+$ ]]
           curl -fsS --max-time 60 "$EXPO_PUBLIC_API_URL/health" | jq -e '.ok == true and .configured == true and .database == "ok"'
+      - name: Run the local payday simulation
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          node scripts/simulate.mjs
       - name: Install reviewed lockfile before providing credentials
         run: npm --prefix android-app ci --legacy-peer-deps
       - name: Build and verify

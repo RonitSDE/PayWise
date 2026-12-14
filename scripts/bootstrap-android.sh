@@ -32,10 +32,11 @@ node --input-type=module - <<'JS'
 import fs from 'node:fs'
 const p = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 p.name = 'paywise'
-p.version = '0.7.3'
+p.version = '0.7.5'
 p.main = './index.js'
 p.scripts = {
   ...p.scripts,
+  'check': 'npm run paywise:typecheck && npm run paywise:test',
   'paywise:typecheck': 'tsc --noEmit',
   'paywise:test': 'node --import ./test/resolve-ts.mjs --test "test/*.test.ts"',
   'paywise:android': 'expo run:android',

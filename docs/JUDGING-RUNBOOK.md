@@ -1,6 +1,6 @@
 # PAYWISE judging runbook — evidence-first
 
-Use [the 0.7.3 recording and release instructions](SEEKER.md) for the submission. The following extended settlement exercise is optional.
+Use [the 0.7.5 recording and release instructions](SEEKER.md) for the submission. Follow the timed script in that guide for the final video.
 
 ## Build order
 1. Backend `npm run check` (Node 22.18+), configure `.env` privately, start with `npm run dev` (or `node --env-file=.env src/index.ts`). Deploy to HTTPS with persistent DB and `TRUST_PROXY_HOPS` set for your host. Health is config-only, not a live probe.

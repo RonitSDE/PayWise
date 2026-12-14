@@ -13,18 +13,18 @@ Check → Sign terms → Receive → Verify → Convert to USDC → Reserve for 
 PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until the user approves it in their wallet.
 
 <!-- release-start -->
-**Android 0.7.3 source candidate.** APK and phone recording await device validation. [Release and demo instructions](docs/SEEKER.md)
+**Android 0.7.5 source candidate.** APK and phone recording await device validation. [Release and demo instructions](docs/SEEKER.md)
 <!-- release-end -->
 
 ## Try a two-SOL offer
 
-Open **Check an offer without a wallet**, tap **Scan QR** and scan this example from a second screen. Or select SOL and enter 2. Tap **Check real value**, enter a private target and see what happens if the quote drops 10%. The QR fills in a fictional payer. Clear it before signing your own terms. No funds move on scan.
+Open **Check an offer without a wallet**, tap **Scan QR** and scan this example from a second screen. Or select SOL and enter 2. Tap **Check real value**, tap **Try an example** and select **−10%**. Review how much more SOL would be needed at that rate, then preview the USDC counteroffer. The QR fills in a fictional payer. Clear it before signing your own terms. No funds move on scan.
 
 <img width="228" src="docs/offer.png" alt="Sample two SOL payment offer for the PayWise scanner">
 
 ## New work since 1 December 2026
 
-This 0.7.3 update builds on the supplied 0.7.2 snapshot at `05ea58cf9faf70077f8ce66bad33e7f27f9d7474`. It opens guest scanning, translates CoinGecko hourly ranges into private bill scenarios, checks quote expiry before and after wallet signing, and keeps slow market history off the signing path. The Android release workflow now checks both source trees. Prior validation records apply only to their named versions.
+Version 0.7.5 builds on the developer’s 0.7.3 snapshot at `c6d5aab582d7a64ac9fe366250357d9e832e7806`. Guest scanning and CoinGecko hourly ranges now feed a bill stress test with a break-even percentage, estimated extra tokens and a shareable USDC proposal. The app requires ten seconds of quote life to start signing. A signed minimum survives quote expiry while the server accepts the signed timestamp. Conversion uses fresh executable terms.
 
 ## Repository
 
@@ -78,38 +78,26 @@ npx expo prebuild --platform android && npx expo run:android
 
 To build a signed release APK, set `PAYWISE_KEYSTORE_PATH`, `PAYWISE_KEYSTORE_PASSWORD` and `PAYWISE_KEY_ALIAS`, then run `bash scripts/build-release-apk.sh`. The keystore must live outside the repo. See the [Solana Mobile guide to building and signing an APK](https://docs.solanamobile.com/dapp-store/build-and-sign-an-apk).
 
-## Release build: v0.7.3
+## Record and release version 0.7.5
 
-| | |
-|---|---|
-| File | `PAYWISE-v0.7.3-final.apk` (attach to the GitHub release; never commit it) |
-| Version | 0.7.3, version code 730, package `app.paywise.mobile` |
-| ABI | arm64-v8a (Solana Seeker and modern Android phones) |
-| Size | 55,799,869 bytes |
-| APK SHA-256 | `363123293565c85c87b6e46f96dbadbd7c16ad5fd7d9c7b6122a4055ce536662` |
-| Signing certificate SHA-256 | `87cb5f0099e13509b6932bbd74fa7699dcf624937d3af7b2471a4ef6718d6fa0` |
-| Built from | commit `fbab416` |
-| Backend | `https://paywise-8zvi.onrender.com` (Render, Docker) with Neon Postgres |
-
-Check a download with `shasum -a 256 PAYWISE-v0.7.3-final.apk` and the signer with `apksigner verify --print-certs PAYWISE-v0.7.3-final.apk`. Both values must match the table.
-
-Live backend checks: `curl https://paywise-8zvi.onrender.com/health` returns `{"ok":true,"configured":true,"database":"ok","network":"mainnet-beta"}`, and `npm --prefix backend run smoke -- https://paywise-8zvi.onrender.com` passes 10 of 10.
+Use Node 24 and run `node scripts/rehearse.mjs` from the repository root to preview the live example. This only reads provider data. Follow [the recording guide](docs/SEEKER.md) to sign the release, capture the Android wallet journey and prepare public links. The previous [0.7.3 APK](docs/evidence/apk-v0.7.3.md) predates the counteroffer.
 
 ## Final deployment, step by step
 
-The backend is already live. These steps take the signed APK to the Solana dApp Store.
+The backend is already live. These steps take the signed APK to the Solana dApp Store. Build the release from a mainnet configuration: `SOLANA_NETWORK=mainnet-beta` on the backend and `EXPO_PUBLIC_SOLANA_NETWORK=mainnet-beta` in the app.
 
 1. **Back up the signing key.** Copy `~/.paywise` (keystore and its passwords) to offline storage. Without it, the app can never be updated under the same package.
 2. **Keep the backend awake.** Render's free tier sleeps after 15 minutes. Create a free job at [cron-job.org](https://cron-job.org) that loads `https://paywise-8zvi.onrender.com/health` every 10 minutes. In Render → Environment, confirm `TRUST_PROXY_HOPS=1`.
-3. **Prepare a wallet.** On an Android phone, install [Phantom](https://phantom.com) or Solflare from the Play Store. Create two accounts: **A** receives pay and **B** is the reserve wallet. Fund A with about $10 of SOL.
-4. **Install the APK.** Copy `PAYWISE-v0.7.3-final.apk` to the phone and open it, allowing "Install unknown apps" for the app you opened it from. Or, with USB debugging on: `adb install PAYWISE-v0.7.3-final.apk`.
-5. **Run the real flow.** Check offer → Connect wallet (A) → Sign terms → receive the payment from a second wallet → Get paid → Convert to USDC → Set aside to B. Save every transaction signature and open it on [solscan.io](https://solscan.io).
-6. **Record the demo video.** Turn on Do Not Disturb, then use the phone's screen recorder and follow the script in [docs/SEEKER.md](docs/SEEKER.md) (about 2 minutes). Never show a recovery phrase or PIN. Upload to YouTube as **Unlisted**; the submission check accepts YouTube, Loom or X links.
-7. **Take three screenshots** on the phone: the quote, the bill scenario and the signed terms. Save them as `docs/evidence/quote.png`, `docs/evidence/stress.png` and `docs/evidence/signed.png`.
-8. **Publish the APK.** On GitHub, open Releases → Draft a new release, use tag `v0.7.3`, attach `PAYWISE-v0.7.3-final.apk` and its `.sha256` file, and publish.
-9. **Bind the README to the release.** Run `node scripts/submission.mjs dist/PAYWISE-v0.7.3-final.apk <APK_URL> <VIDEO_URL> $(git rev-parse fbab416)`. It checks that the uploaded APK matches the local file, then fills in the release block at the top of this README. Commit that change on its own.
-10. **Submit to the dApp Store.** At [publish.solanamobile.com](https://publish.solanamobile.com), connect the publisher wallet, create the app, upload the APK, icon, screenshots and description, then submit for review.
-11. **Hand over.** Send the reviewer the repository link, the release link, the video link, the Solscan links and [docs/evidence/validate-live-v0.7.2.json](docs/evidence/validate-live-v0.7.2.json).
+3. **Build.** `PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh` writes `dist/PAYWISE-0.7.5-arm64.apk` and its `.sha256`, and refuses any certificate other than the release key.
+4. **Prepare a wallet.** On an Android phone, install [Phantom](https://phantom.com) or Solflare from the Play Store. Create two accounts: **A** receives pay and **B** is the reserve wallet. Fund A with about $10 of SOL.
+5. **Install the APK.** Copy it to the phone and open it, allowing "Install unknown apps" for the app you opened it from. Or, with USB debugging on: `adb install dist/PAYWISE-0.7.5-arm64.apk`.
+6. **Run the real flow.** Check offer → Connect wallet (A) → Sign terms → receive the payment from a second wallet → Get paid → Convert to USDC → Set aside to B. Save every transaction signature and open it on [solscan.io](https://solscan.io). If the wallet fails, **Show technical details → Share log** gives the wallet's exact error.
+7. **Record the demo video.** Run `node scripts/rehearse.mjs` first. Turn on Do Not Disturb, then use the phone's screen recorder and follow [docs/SEEKER.md](docs/SEEKER.md) (about 2 minutes). Never show a recovery phrase or PIN. Upload to YouTube as **Unlisted**; the submission check accepts YouTube, Loom or X links.
+8. **Take three screenshots** on the phone: the quote, the bill scenario and the signed terms. Save them as `docs/evidence/quote.png`, `docs/evidence/stress.png` and `docs/evidence/signed.png`.
+9. **Publish the APK.** On GitHub, open Releases → Draft a new release, use tag `v0.7.5`, attach the APK and its `.sha256` file, and publish.
+10. **Bind the README to the release.** Run `node scripts/submission.mjs dist/PAYWISE-0.7.5-arm64.apk <APK_URL> <VIDEO_URL> <COMMIT_SHA>` with the full commit the APK was built from. It checks that the uploaded APK matches the local file, then fills in the release block at the top of this README. Commit that change on its own.
+11. **Submit to the dApp Store.** At [publish.solanamobile.com](https://publish.solanamobile.com), connect the publisher wallet, create the app, upload the APK, icon, screenshots and description, then submit for review.
+12. **Hand over.** Send the reviewer the repository link, the release link, the video link, the Solscan links and [docs/evidence/validate-live-v0.7.2.json](docs/evidence/validate-live-v0.7.2.json).
 
 ## Testing on devnet
 
@@ -126,7 +114,7 @@ A devnet build runs the full wallet flow with free test funds. It needs its own 
 To test the full path on devnet, use a **USDC** offer: it needs no conversion.
 
 1. On Render, create a second web service from this repo with the same settings and environment as the live one, plus `SOLANA_NETWORK=devnet`. Use a separate Neon database or branch so devnet records stay apart.
-2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.3-devnet-arm64.apk`.
+2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.5-devnet-arm64.apk`.
 3. In Phantom: Settings → Developer Settings → Testnet Mode **on**, network **Solana Devnet**.
 4. Fund the wallets: devnet SOL from [faucet.solana.com](https://faucet.solana.com), devnet USDC from [faucet.circle.com](https://faucet.circle.com).
 

@@ -14,6 +14,7 @@
     "lint:check": "expo lint",
     "start": "expo start",
     "web": "expo start --web",
+    "check": "npm run paywise:typecheck && npm run paywise:test",
     "paywise:typecheck": "tsc --noEmit",
     "paywise:test": "node --import ./test/resolve-ts.mjs --test \"test/*.test.ts\"",
     "paywise:android": "expo run:android"
@@ -40,7 +41,7 @@
     }
   },
   "main": "./index.js",
-  "version": "0.7.3",
+  "version": "0.7.5",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
