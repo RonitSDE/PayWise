@@ -5,7 +5,7 @@
 #   PAYWISE_KEYSTORE_PASSWORD  keystore password
 #   PAYWISE_KEY_ALIAS          key alias
 #   PAYWISE_KEY_PASSWORD       optional; defaults to the keystore password
-#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 750, from app.config.js)
+#   PAYWISE_VERSION_CODE       optional; raise it for every new release (default 760, from app.config.js)
 #   PAYWISE_ARM64_ONLY=1       optional; build for arm64-v8a only (Seeker and modern phones), about a third the size
 #   EXPO_PUBLIC_SOLANA_NETWORK=devnet  optional; a devnet test build (point EXPO_PUBLIC_API_URL at a devnet backend)
 # Set EXPO_PUBLIC_API_URL (https) in android-app/.env or the environment first: it is baked into the app.

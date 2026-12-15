@@ -2,8 +2,8 @@
 // Optional plugins are build-time switches:
 //   PAYWISE_ENABLE_WIDGET=1     adds the Android home-screen widget
 //   PAYWISE_KEYSTORE_PATH=...   signs release builds with your keystore (see scripts/build-release-apk.sh)
-const VERSION = '0.7.5'
-const DEFAULT_VERSION_CODE = 750
+const VERSION = '0.7.6'
+const DEFAULT_VERSION_CODE = 760
 /** The dapp identity domain. Wallets (Phantom) verify the app against it in both directions: assetlinks.json on the
  * domain, and a verified App Link for the domain in this manifest. Must match the identity uri the app sends. */
 const IDENTITY_HOST = new URL(process.env.EXPO_PUBLIC_DAPP_URL || process.env.EXPO_PUBLIC_API_URL || 'https://paywise-8zvi.onrender.com').host
