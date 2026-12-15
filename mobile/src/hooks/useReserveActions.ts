@@ -118,10 +118,8 @@ export function useReserveActions() {
         const at = Date.now()
         const authorization = await signText(reserve, SignedMessage.reserveOwnership({ owner, reserve, at }))
         const reserveProof = await paywiseApi.proveReserve({ owner, reserve, at, authorization })
-        update({
-          reserveProof,
-          notice: 'Savings wallet confirmed. Switch back to your main wallet to move money.',
-        })
+        await commit({ reserveProof })
+        update({ notice: 'Savings wallet confirmed. Switch back to your main wallet to move money.' })
       }),
 
     fundReserve: () =>

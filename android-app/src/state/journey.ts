@@ -1,6 +1,6 @@
 /** The part of the journey that survives an app restart: signatures, pending transfers, bills, history. */
 import { SOL_MINT } from '../shared/constants'
-import type { Acceptance, ArchivedReceipt, Bill, Receipt } from '../domain/types'
+import type { Acceptance, ArchivedReceipt, Bill, Receipt, ReserveProof } from '../domain/types'
 
 export interface PersistedJourney {
   owner: string
@@ -25,6 +25,11 @@ export interface PersistedJourney {
   swapSig: string
   /** Terms the recipient signed for this payday; kept across restarts and price refreshes. */
   acceptance: Acceptance | null
+  /**
+   * Server-verified proof that the savings wallet is the user's, with its own expiry. Kept across restarts because
+   * proving it means switching wallet accounts, and Android often closes the app in the background meanwhile.
+   */
+  reserveProof: ReserveProof | null
 }
 
 export const initialJourney: PersistedJourney = {
@@ -48,6 +53,7 @@ export const initialJourney: PersistedJourney = {
   history: [],
   swapSig: '',
   acceptance: null,
+  reserveProof: null,
 }
 
 export const PERSISTED_KEYS = Object.keys(initialJourney) as (keyof PersistedJourney)[]

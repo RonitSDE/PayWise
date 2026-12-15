@@ -8,7 +8,6 @@ import type {
   Quote,
   RadarResult,
   RadarWatch,
-  ReserveProof,
   SeekerProof,
 } from '../domain/types'
 import { initialJourney, type PersistedJourney } from './journey'
@@ -36,7 +35,6 @@ export interface SessionState {
 
   plan: Plan | null
   reserveBalance: string | undefined
-  reserveProof: ReserveProof | null
 
   seekerReady: boolean
   seekerProof: SeekerProof | null
@@ -65,7 +63,6 @@ export const initialSession: SessionState = {
   radarStatus: '',
   plan: null,
   reserveBalance: undefined,
-  reserveProof: null,
   seekerReady: false,
   seekerProof: null,
   walletInfo: '',
