@@ -84,16 +84,16 @@ export function createApp({
     method: 'GET',
     path: '/.well-known/assetlinks.json',
     unmetered: true,
-    handler: async () => [
-      {
-        relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+    // One relation per statement: Phantom documents exactly ["delegate_permission/common.handle_all_urls"].
+    handler: async () =>
+      ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'].map((relation) => ({
+        relation: [relation],
         target: {
           namespace: 'android_app',
           package_name: config.androidPackage,
           sha256_cert_fingerprints: config.androidCertSha256,
         },
-      },
-    ],
+      })),
   }
 
   const server = createHttpServer({
