@@ -13,7 +13,7 @@ Check → Sign terms → Receive → Verify → Convert to USDC → Reserve for 
 PAYWISE is non-custodial. It never holds keys or funds, and nothing moves until the user approves it in their wallet.
 
 <!-- release-start -->
-**Android 0.7.5 source candidate.** APK and phone recording await device validation. [Release and demo instructions](docs/SEEKER.md)
+**Android 0.7.6 devnet build.** `PAYWISE-0.7.6-devnet-arm64.apk`, SHA-256 `0e4abe11eedabe25b566b686ff5bf00d26383c8805f80ab71a09be45cf832bf0`. It runs on Solana devnet with Circle's devnet USDC. [On-chain receipts](#sample-devnet-runs-15-december-2026) · [Release and demo instructions](docs/SEEKER.md)
 <!-- release-end -->
 
 ## Try a two-SOL offer
@@ -113,18 +113,33 @@ A devnet build runs the full wallet flow with free test funds. It needs its own 
 
 To test the full path on devnet, use a **USDC** offer: it needs no conversion.
 
-**Sample devnet run (15 December 2026).** A 2 SOL offer was checked and its terms signed in the app, then a separate payer wallet sent the agreed amount and PayWise verified the finalized transfer:
+### Sample devnet runs (15 December 2026)
 
-| Step | Value |
+All amounts are devnet test funds. Each link opens the finalized transaction on devnet.
+
+| Wallet | Address |
 |---|---|
-| Recipient wallet | `3AnM9pQjLcnquDRviYg4NFrjw5CwfdpPxkrPutGvutJW` |
-| Payer wallet | `3gUtHSGK7sCPHy7WjiadV7gZE5ushLRmxD8qN3sHkviC` |
-| Payment received (2 SOL) | [`3w9hDZQD…F8UQZ9yn`](https://solscan.io/tx/3w9hDZQD1ykRVP83Km4oKyYkbEuxz5o9vaDpyRuwzVcZ5Lo6da6rqyt5B6rFS3cdDz684aGsNVhegdyhF8UQZ9yn?cluster=devnet) |
+| Recipient (the user's main wallet) | `3AnM9pQjLcnquDRviYg4NFrjw5CwfdpPxkrPutGvutJW` |
+| Savings wallet (proven by signature, never held by PayWise) | `BKZAHKM43gxTEatgkStfShSpmLB2LuJ6pCGSujD8ZnKP` |
+| Test payer, SOL run | `3gUtHSGK7sCPHy7WjiadV7gZE5ushLRmxD8qN3sHkviC` |
+| Test payers, USDC runs | `Eh2HWbNY7f6gMw4uAvKzdAJPMvGf1KXeDtNCjQmBSe7W`, `Ev2XRJJx9ad9yaQUUvAwxZveYtzU2QVsmCmZbHLZmL6i` |
 
-Conversion and the savings transfer run on mainnet only and are not part of this sample.
+| Step | Transaction |
+|---|---|
+| 2 SOL offer: terms signed, payment received | [`3w9hDZQD…F8UQZ9yn`](https://solscan.io/tx/3w9hDZQD1ykRVP83Km4oKyYkbEuxz5o9vaDpyRuwzVcZ5Lo6da6rqyt5B6rFS3cdDz684aGsNVhegdyhF8UQZ9yn?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/3w9hDZQD1ykRVP83Km4oKyYkbEuxz5o9vaDpyRuwzVcZ5Lo6da6rqyt5B6rFS3cdDz684aGsNVhegdyhF8UQZ9yn?cluster=devnet) |
+| 10 USDC payday, payment received | [`5ybX3BoU…A4v6aG5k`](https://solscan.io/tx/5ybX3BoUC8fZrahZ9k2YhoWHnKLiiWj4cVoXip79X3GoKu1svrWUu4Hy1ahPQyQNYL8pzNf6m7p1a2JKA4v6aG5k?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/5ybX3BoUC8fZrahZ9k2YhoWHnKLiiWj4cVoXip79X3GoKu1svrWUu4Hy1ahPQyQNYL8pzNf6m7p1a2JKA4v6aG5k?cluster=devnet) |
+| 10 USDC payday, payment received | [`5p4eiQ5x…5cVqjxLt`](https://solscan.io/tx/5p4eiQ5xqPM4JP6NvB3U9YvGkYkcwNbTQdtg3oN6rVSKRN8Vr92q1T9TyAYGPztpQvr2eRtAnazYEGXn5cVqjxLt?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/5p4eiQ5xqPM4JP6NvB3U9YvGkYkcwNbTQdtg3oN6rVSKRN8Vr92q1T9TyAYGPztpQvr2eRtAnazYEGXn5cVqjxLt?cluster=devnet) |
+| 10 USDC payday with a $6 rent bill (shown in the demo video) | [`uEwUYwp6…DbpMuEqP`](https://solscan.io/tx/uEwUYwp6X8TCwt3oMysu76NNpiPAc8Yb7btU2cou6JbQw4AcpGMnxeFmdchWMvH1W8sf6YCSCdPUvqMDbpMuEqP?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/uEwUYwp6X8TCwt3oMysu76NNpiPAc8Yb7btU2cou6JbQw4AcpGMnxeFmdchWMvH1W8sf6YCSCdPUvqMDbpMuEqP?cluster=devnet) |
+
+In the USDC run with the rent bill, Payday Radar found the payment on its own, the savings wallet signed an ownership proof, and the plan set aside $6 for rent and left $4 to spend. **The savings transfer itself was not completed on devnet:** Phantom repeatedly stalled on the transfer approval during recording, so no reserve transaction is listed here. Conversion is mainnet-only (Jupiter), so it is not part of these runs.
+
+**Known devnet limitations**
+
+- Phantom shows a red "identity could not be verified" warning when connecting. The Digital Asset Links file is served and verified by Android, but the warning stayed for this test domain.
+- Phantom labels devnet USDC as "Unknown Token", and History shows devnet USDC amounts as "tokens".
 
 1. On Render, create a second web service from this repo with the same settings and environment as the live one, plus `SOLANA_NETWORK=devnet`. Use a separate Neon database or branch so devnet records stay apart.
-2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.5-devnet-arm64.apk`.
+2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.6-devnet-arm64.apk`.
 3. In Phantom: Settings → Developer Settings → Testnet Mode **on**, network **Solana Devnet**.
 4. Fund the wallets: devnet SOL from [faucet.solana.com](https://faucet.solana.com), devnet USDC from [faucet.circle.com](https://faucet.circle.com).
 
