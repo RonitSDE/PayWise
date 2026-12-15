@@ -24,6 +24,16 @@ export function formatUsd(micros: string | bigint | undefined | null): string {
 /** Basis points as a one-decimal percentage ("2.0"). */
 export const bpsToPercent = (bps: number) => (bps / 100).toFixed(1)
 
+/**
+ * The gap between the Jupiter minimum and the CoinGecko value, signed for display. A minimum at or above the market
+ * value is not a loss, so it never shows "−0.0%": under 0.05% either way is "No haircut", above market is "+x.x%".
+ */
+export function haircutLabel(lossBps: number): { text: string; note: string } {
+  if (Math.abs(lossBps) < 5) return { text: 'No haircut', note: 'matches the listed price' }
+  if (lossBps < 0) return { text: `+${bpsToPercent(-lossBps)}%`, note: 'above the listed price' }
+  return { text: `−${bpsToPercent(lossBps)}%`, note: 'below the listed price' }
+}
+
 /** Shortens an address or signature for display: "So1111…11112". */
 export const shorten = (value: string) => (value.length > 16 ? `${value.slice(0, 6)}…${value.slice(-5)}` : value)
 

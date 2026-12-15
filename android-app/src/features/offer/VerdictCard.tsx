@@ -2,7 +2,7 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Bullets, Button, Card, Chip, CoinGeckoAttribution, Label, Line, Small } from '../../components/ui'
-import { bpsToPercent, formatUsd, shorten } from '../../domain/format'
+import { formatUsd, haircutLabel, shorten } from '../../domain/format'
 import type { Quote } from '../../domain/types'
 import { useWalletActions } from '../../hooks/useWalletActions'
 import { useAppStore } from '../../state/AppStore'
@@ -56,9 +56,9 @@ export function VerdictCard({
           {formatUsd(assessment.minimum)} <Text style={{ fontSize: 16, color: colors.muted }}>USDC</Text>
         </Text>
         <View style={[styles.haircut, { borderColor: alpha(tone, '55') }]}>
-          <Text style={{ color: tone, fontWeight: '900', fontSize: 18 }}>−{bpsToPercent(assessment.lossBps)}%</Text>
+          <Text style={{ color: tone, fontWeight: '900', fontSize: 18 }}>{haircutLabel(assessment.lossBps).text}</Text>
           <Small style={{ flex: 1 }}>
-            below the listed price · you said up to {state.maxLoss}% is OK
+            {haircutLabel(assessment.lossBps).note} · you said up to {state.maxLoss}% is OK
           </Small>
         </View>
         <Small>

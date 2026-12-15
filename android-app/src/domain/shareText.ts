@@ -1,12 +1,12 @@
 /** Text the app shares through the share sheet. Pure functions, so wording lives in one place and is testable. */
 import { explorerTxUrl } from '../config/env'
 import { SOL_MINT } from '../shared/constants'
-import { bpsToPercent, formatUsd } from './format'
+import { formatUsd, haircutLabel } from './format'
 import type { Acceptance, Quote, Receipt, SeekerProof } from './types'
 
 export const verdictText = (q: Quote) =>
   `${q.market.symbol} offer check: market valuation ${formatUsd(q.assessment.marketValue)}, minimum quoted proceeds ` +
-  `${formatUsd(q.assessment.minimum)} USDC (−${bpsToPercent(q.assessment.lossBps)}%). Checked ${new Date(q.quote.fetchedAt).toISOString()} with PAYWISE: CoinGecko ` +
+  `${formatUsd(q.assessment.minimum)} USDC (${haircutLabel(q.assessment.lossBps).text}). Checked ${new Date(q.quote.fetchedAt).toISOString()} with PAYWISE: CoinGecko ` +
   (q.quote.router === 'Direct USDC' ? 'market data · direct USDC payment.' : 'market data vs a Jupiter quote. Quotes can change before execution.')
 
 export const usdcCounterofferText = (q: Quote, recipient: string) =>
