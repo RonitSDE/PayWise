@@ -3,6 +3,7 @@
  * Bounded by design (latest 12 transactions, last 24 hours) and honest about it: `limited` is set whenever the
  * scan could have missed something. Results are cached briefly and concurrent identical scans share one job.
  */
+import { settlementMint, type SolanaNetwork } from '../../../shared/constants.ts'
 import { verifyIncome } from '../chain/verification.ts'
 import { AppError, ensure, fail, HttpStatus } from '../domain/errors.ts'
 import { atomicAmount, solanaAddress, signature as validSignature } from '../domain/validation.ts'
@@ -44,10 +45,12 @@ export function createRadarService({
   chain,
   isClaimed = async () => false,
   clock = Date.now,
+  network = 'mainnet-beta',
 }: {
   chain: Pick<ChainProvider, 'signaturesForAddress' | 'transaction'>
   isClaimed?: (signature: string, owner: string, mint: string) => boolean | Promise<boolean>
   clock?: () => number
+  network?: SolanaNetwork
 }) {
   const cache = new TtlCache<string, ScanResult>(RESULT_TTL_MS, 300, clock)
   const flight = new SingleFlight<string, ScanResult>(8)
@@ -69,7 +72,8 @@ export function createRadarService({
           return null
         }
         if (!withinWindow(tx.blockTime, q.since, now)) return null
-        return { ...verifyIncome(tx, q), signature, finality: 'finalized' }
+        // The query names the offer's mint; on devnet a USDC offer settles in devnet USDC, as in paymentService.
+        return { ...verifyIncome(tx, { ...q, mint: settlementMint(network, q.mint) }), signature, finality: 'finalized' }
       } catch (error) {
         // A transfer that does not match is expected; an RPC failure means we might have missed one.
         if (!(error instanceof AppError) || error.status >= 500) incomplete = true

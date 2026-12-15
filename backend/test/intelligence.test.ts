@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { USDC_MINT_DEVNET } from '../../shared/constants.ts'
 import { SignedMessage } from '../../shared/messages.ts'
 import type { ParsedTransaction } from '../src/chain/verification.ts'
 import { loadConfig } from '../src/config/config.ts'
@@ -150,6 +151,18 @@ test('radar exact matching, skips old/failed transfers, caches concurrent reques
   claimed = true
   assert.equal((await radar.watch(query)).matches.length, 0)
   assert.equal(queries, 1)
+})
+
+test('radar on devnet matches a USDC offer paid in devnet USDC, as the payment claim does', async () => {
+  const devnet = JSON.parse(JSON.stringify(transfer).replaceAll(mint, USDC_MINT_DEVNET)) as ParsedTransaction
+  const chain = {
+    signaturesForAddress: async () => [entry(signature)],
+    transaction: async () => devnet,
+  }
+  const onDevnet = createRadarService({ clock: () => now, network: 'devnet', chain })
+  assert.deepEqual((await onDevnet.watch(query)).matches.map((m) => m.signature), [signature])
+  const onMainnet = createRadarService({ clock: () => now, chain })
+  assert.equal((await onMainnet.watch(query)).matches.length, 0)
 })
 
 test('radar rejects invalid amount, self-payment, future or old start', async () => {

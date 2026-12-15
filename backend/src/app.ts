@@ -43,7 +43,11 @@ export function createApp({
   const services = {
     offers,
     payments: createPaymentService({ chain: providers, claims: paymentClaims, network: config.solanaNetwork }),
-    radar: createRadarService({ chain: providers, isClaimed: (...key) => paymentClaims.isClaimed(...key) }),
+    radar: createRadarService({
+      chain: providers,
+      isClaimed: (...key) => paymentClaims.isClaimed(...key),
+      network: config.solanaNetwork,
+    }),
     swaps: createSwapService({
       offers,
       swaps: providers,
