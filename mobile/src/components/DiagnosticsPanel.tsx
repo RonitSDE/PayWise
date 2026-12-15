@@ -1,4 +1,4 @@
-/** "Technical details": the recent diagnostics log, shown after a failure and shareable as plain text. */
+/** "Technical details": the recent diagnostics log, shown after a failure in development builds only. */
 import { useState, useSyncExternalStore } from 'react'
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { diagnostics } from '../services/diagnostics'
@@ -7,7 +7,8 @@ import { colors, radius, text } from '../theme/theme'
 export function DiagnosticsPanel() {
   const [open, setOpen] = useState(false)
   const entries = useSyncExternalStore(diagnostics.subscribe, diagnostics.entries)
-  if (entries.length === 0) return null
+  // Release builds never show the log: users see only the plain-language notice. Development builds keep it for debugging.
+  if (!__DEV__ || entries.length === 0) return null
   return (
     <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOpen(!open)}>
