@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayWise: know what your pay is really worth</title>
+<meta name="description" content="PayWise checks crypto payment offers before you accept them, negotiates USDC terms, verifies payments on Solana and sets money aside for your bills. Android app for Solana Seeker.">
+<meta property="og:title" content="PayWise">
+<meta property="og:description" content="Your salary fluctuates. Your bills don't. Check offers, get paid in USDC, set aside for bills. Built for Solana Seeker.">
+<meta name="theme-color" content="#0A1F17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1F17'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%23B6F23E'%3EP%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0A1F17; --surface: #112A20; --raised: #173428; --line: #21402F; --border: #2B4D3C;
+    --ink: #F2F8EE; --muted: #A7BDAF; --accent: #B6F23E; --accent-deep: #93D11F; --on-accent: #0A1F17;
+    --radius: 20px; --max: 1120px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 17px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  header { position: sticky; top: 0; z-index: 10; background: rgba(10,31,23,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 900; }
+  .nav-links { display: flex; gap: 28px; align-items: center; font-size: 15px; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a.btn { color: var(--on-accent); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 16px; border: 1px solid transparent; transition: transform .15s, background .15s; }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-deep); }
+  .btn-ghost { border-color: var(--border); color: var(--ink); }
+  .btn-ghost:hover { background: var(--raised); }
+  .btn-sm { padding: 9px 18px; font-size: 14px; }
+
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; padding-top: 72px; padding-bottom: 88px; }
+  .hero-bg { background: radial-gradient(60% 50% at 80% 30%, rgba(182,242,62,.10), transparent 70%), radial-gradient(40% 40% at 10% 10%, rgba(182,242,62,.05), transparent 70%); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+  .pill b { color: var(--accent); font-weight: 700; }
+  h1 { font-size: clamp(40px, 5.6vw, 66px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; }
+  h1 span { color: var(--accent); }
+  .lede { color: var(--muted); font-size: 19px; margin: 22px 0 32px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .meta { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  .phone { justify-self: center; width: min(320px, 100%); aspect-ratio: 1080 / 2400; border-radius: 40px; padding: 10px; background: #050f0b; border: 1px solid var(--border); box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 6px var(--surface); }
+  .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 32px; background: var(--surface); }
+
+  section { padding: 88px 0; border-top: 1px solid var(--line); }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 3.6vw, 42px); line-height: 1.15; letter-spacing: -0.02em; margin: 10px 0 14px; }
+  .sub { color: var(--muted); max-width: 40em; }
+
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 44px; counter-reset: s; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; max-width: 560px; }
+  .stat { border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 14px; }
+  .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--raised); color: var(--accent); font-weight: 800; margin-bottom: 16px; }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 44px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .card h3 { font-size: 20px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 16px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
+  .tag { padding: 8px 16px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); font-size: 15px; font-weight: 600; }
+
+  .download { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  ol.install { margin-top: 20px; padding-left: 22px; color: var(--muted); }
+  ol.install li { margin-bottom: 10px; }
+  ol.install b { color: var(--ink); }
+  .file { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+  .file .name { font-weight: 800; font-size: 19px; }
+  .file dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 18px 0 24px; font-size: 15px; }
+  .file dt { color: var(--muted); }
+  .file dd { margin: 0; }
+  code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; color: var(--ink); background: var(--raised); padding: 2px 6px; border-radius: 6px; }
+  .file .cta { flex-direction: column; }
+  .file .btn { width: 100%; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 36px; font-size: 15px; }
+  th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  td:last-child { white-space: nowrap; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 1024px) {
+    .steps { grid-template-columns: repeat(6, 1fr); }
+    .step { grid-column: span 2; }
+    .step:nth-child(4) { grid-column: 2 / span 2; }
+  }
+  @media (max-width: 860px) {
+    section { padding: 64px 0; }
+    .hero { grid-template-columns: 1fr 260px; gap: 32px; padding-top: 48px; padding-bottom: 64px; }
+    .phone { width: 260px; border-radius: 34px; }
+    .phone iframe { border-radius: 26px; }
+    .download, .grid2 { grid-template-columns: 1fr; }
+    .file { max-width: 560px; }
+    .nav-links a:not(.btn) { display: none; }
+    .steps { grid-template-columns: repeat(2, 1fr); }
+    .step, .step:nth-child(4) { grid-column: auto; }
+    .step:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 20px; }
+    .nav { height: 60px; }
+    .hero { grid-template-columns: 1fr; text-align: left; padding-top: 36px; padding-bottom: 48px; gap: 40px; }
+    .lede { font-size: 17px; margin: 18px 0 26px; }
+    .cta .btn { flex: 1 1 100%; }
+    .stats { margin-top: 32px; gap: 10px; }
+    .stat b { font-size: 18px; }
+    .stat span { font-size: 12px; }
+    .phone { width: min(240px, 72vw); }
+    section { padding: 56px 0; }
+    .steps { grid-template-columns: 1fr; gap: 10px; margin-top: 32px; }
+    .step { display: grid; grid-template-columns: 34px 1fr; column-gap: 14px; padding: 18px; }
+    .step::before { grid-row: span 2; margin: 0; }
+    .step h3 { margin: 4px 0 2px; }
+    .step:last-child { grid-column: auto; }
+    .grid2 { gap: 12px; margin-top: 32px; }
+    .card { padding: 22px; }
+    .file { padding: 22px; }
+    .file .name { font-size: 16px; word-break: break-all; }
+    .file dl { grid-template-columns: 1fr; gap: 2px; }
+    .file dd { margin-bottom: 10px; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    td { border: 0; padding: 2px 0; }
+    td:last-child { white-space: normal; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+    footer .wrap { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="mark">P</span>PayWise</a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#demo">Demo</a>
+      <a href="#proof">On-chain proof</a>
+      <a class="btn btn-primary btn-sm" href="#download">Download APK</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero-bg">
+  <div class="wrap hero">
+    <div>
+      <span class="pill">Android app for <b>Solana Seeker</b></span>
+      <h1>Your salary fluctuates.<br><span>Your bills don't.</span></h1>
+      <p class="lede">PayWise checks what a crypto payment offer is really worth before you say yes, asks for USDC when it won't cover your bills, verifies the payment on Solana and sets money aside for what you owe.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#download">Download the APK</a>
+        <a class="btn btn-ghost" href="#demo">Watch the demo</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>0.7.6</b><span>Android build</span></div>
+        <div class="stat"><b>Devnet</b><span>Solana, test funds</span></div>
+        <div class="stat"><b>0 keys</b><span>held by PayWise</span></div>
+      </div>
+    </div>
+    <div class="phone" id="demo">
+      <iframe src="https://drive.google.com/file/d/1bbjTUyOGi5q6f7F0BtykSQFXM495CQHZ/preview" title="PayWise demo video" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+    </div>
+  </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>From offer to bills, in one flow</h2>
+      <p class="sub">Every step that moves money waits for your approval in your own wallet.</p>
+      <div class="steps">
+        <div class="step"><h3>Check</h3><p>See the real value of an offer: CoinGecko market price and an executable Jupiter sell quote.</p></div>
+        <div class="step"><h3>Negotiate</h3><p>Stress-test your bills. If a price drop would leave you short, send a USDC counteroffer.</p></div>
+        <div class="step"><h3>Get paid</h3><p>Payday Radar watches the chain and finds the client's transfer for you.</p></div>
+        <div class="step"><h3>Convert</h3><p>Turn volatile tokens into USDC at fresh, signed terms.</p></div>
+        <div class="step"><h3>Set aside</h3><p>Plan by due date and move bill money to a savings wallet only you control.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Why PayWise</p>
+      <h2>Built for people paid in crypto</h2>
+      <div class="grid2">
+        <div class="card"><h3>Know before you accept</h3><p>A token's listed price isn't what you can sell it for. PayWise shows the gap, the token's risk signals and whether the payment still covers your bills if the price falls.</p></div>
+        <div class="card"><h3>Your keys, your money</h3><p>PayWise is non-custodial. It connects through Mobile Wallet Adapter, never holds funds, and refuses to continue if the wallet account or transaction changes.</p></div>
+        <div class="card"><h3>Receipts you can verify</h3><p>Every confirmed step links to the finalized transaction on Solana, so anyone can check it.</p></div>
+        <div class="card"><h3>Made for the phone</h3><p>QR scanning, share sheet, payment alerts and haptics, designed for the Solana Seeker.</p></div>
+      </div>
+      <div class="tags">
+        <span class="tag">Solana</span><span class="tag">Solana Seeker</span><span class="tag">Mobile Wallet Adapter</span><span class="tag">USDC</span><span class="tag">Jupiter</span><span class="tag">CoinGecko</span><span class="tag">React Native</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap download">
+      <div>
+        <p class="eyebrow">Download</p>
+        <h2>Install PayWise on Android</h2>
+        <p class="sub">This build runs on Solana devnet with free test funds.</p>
+        <ol class="install">
+          <li><b>Download the APK</b> and open it on your Android phone. Allow installs from your browser or file manager when asked.</li>
+          <li><b>Install Phantom</b>, then turn on Settings, Developer Settings, <b>Testnet Mode</b> and choose <b>Solana Devnet</b>.</li>
+          <li><b>Get test funds:</b> devnet SOL from <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a> and devnet USDC from <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a>.</li>
+          <li><b>Open PayWise</b>, check an offer and connect your wallet.</li>
+        </ol>
+      </div>
+      <div class="file">
+        <div class="name">PAYWISE-0.7.6-devnet-arm64.apk</div>
+        <dl>
+          <dt>Version</dt><dd>0.7.6 (devnet)</dd>
+          <dt>Size</dt><dd>55.8 MB</dd>
+          <dt>Requires</dt><dd>Android, 64-bit (arm64)</dd>
+          <dt>SHA-256</dt><dd><code>0e4abe11eedabe25b566b686ff5bf00d26383c8805f80ab71a09be45cf832bf0</code></dd>
+        </dl>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&amp;id=1KHoOJJMJNwMj9DNSMnagJZKXzy9okG9x">Download APK</a>
+          <a class="btn btn-ghost" href="https://drive.google.com/file/d/1KHoOJJMJNwMj9DNSMnagJZKXzy9okG9x/view" target="_blank" rel="noopener">Open in Google Drive</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proof">
+    <div class="wrap">
+      <p class="eyebrow">On-chain proof</p>
+      <h2>Real payments, finalized on Solana devnet</h2>
+      <p class="sub">Payments received through PayWise during testing on 15 December 2026.</p>
+      <table>
+        <thead><tr><th>Payment</th><th>Transaction</th></tr></thead>
+        <tbody>
+          <tr><td>2 SOL offer, terms signed and paid</td><td><a href="https://explorer.solana.com/tx/3w9hDZQD1ykRVP83Km4oKyYkbEuxz5o9vaDpyRuwzVcZ5Lo6da6rqyt5B6rFS3cdDz684aGsNVhegdyhF8UQZ9yn?cluster=devnet" target="_blank" rel="noopener">3w9hDZQD…F8UQZ9yn</a></td></tr>
+          <tr><td>10 USDC payday</td><td><a href="https://explorer.solana.com/tx/5ybX3BoUC8fZrahZ9k2YhoWHnKLiiWj4cVoXip79X3GoKu1svrWUu4Hy1ahPQyQNYL8pzNf6m7p1a2JKA4v6aG5k?cluster=devnet" target="_blank" rel="noopener">5ybX3BoU…a6aG5k</a></td></tr>
+          <tr><td>10 USDC payday</td><td><a href="https://explorer.solana.com/tx/5p4eiQ5xqPM4JP6NvB3U9YvGkYkcwNbTQdtg3oN6rVSKRN8Vr92q1T9TyAYGPztpQvr2eRtAnazYEGXn5cVqjxLt?cluster=devnet" target="_blank" rel="noopener">5p4eiQ5x…cVqjxLt</a></td></tr>
+          <tr><td>10 USDC payday with a rent bill (in the demo)</td><td><a href="https://explorer.solana.com/tx/uEwUYwp6X8TCwt3oMysu76NNpiPAc8Yb7btU2cou6JbQw4AcpGMnxeFmdchWMvH1W8sf6YCSCdPUvqMDbpMuEqP?cluster=devnet" target="_blank" rel="noopener">uEwUYwp6…MuEqP</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>PayWise · Non-custodial payday companion for Solana</span>
+    <span><a href="https://github.com/ownbackdev-oss/paywise" target="_blank" rel="noopener">Source on GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
