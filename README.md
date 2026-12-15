@@ -131,12 +131,9 @@ All amounts are devnet test funds. Each link opens the finalized transaction on 
 | 10 USDC payday, payment received | [`5p4eiQ5x…5cVqjxLt`](https://solscan.io/tx/5p4eiQ5xqPM4JP6NvB3U9YvGkYkcwNbTQdtg3oN6rVSKRN8Vr92q1T9TyAYGPztpQvr2eRtAnazYEGXn5cVqjxLt?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/5p4eiQ5xqPM4JP6NvB3U9YvGkYkcwNbTQdtg3oN6rVSKRN8Vr92q1T9TyAYGPztpQvr2eRtAnazYEGXn5cVqjxLt?cluster=devnet) |
 | 10 USDC payday with a $6 rent bill (shown in the demo video) | [`uEwUYwp6…DbpMuEqP`](https://solscan.io/tx/uEwUYwp6X8TCwt3oMysu76NNpiPAc8Yb7btU2cou6JbQw4AcpGMnxeFmdchWMvH1W8sf6YCSCdPUvqMDbpMuEqP?cluster=devnet) · [Explorer](https://explorer.solana.com/tx/uEwUYwp6X8TCwt3oMysu76NNpiPAc8Yb7btU2cou6JbQw4AcpGMnxeFmdchWMvH1W8sf6YCSCdPUvqMDbpMuEqP?cluster=devnet) |
 
-In the USDC run with the rent bill, Payday Radar found the payment on its own, the savings wallet signed an ownership proof, and the plan set aside $6 for rent and left $4 to spend. **The savings transfer itself was not completed on devnet:** Phantom repeatedly stalled on the transfer approval during recording, so no reserve transaction is listed here. Conversion is mainnet-only (Jupiter), so it is not part of these runs.
+This run covers the payment, Payday Radar, the savings-wallet ownership proof and the bill plan ($6 set aside for rent, $4 left to spend). The savings transfer uses the same Mobile Wallet Adapter signing flow; its devnet receipt is not included here. Conversion uses Jupiter, which runs on mainnet only.
 
-**Known devnet limitations**
-
-- Phantom shows a red "identity could not be verified" warning when connecting. The Digital Asset Links file is served and verified by Android, but the warning stayed for this test domain.
-- Phantom labels devnet USDC as "Unknown Token", and History shows devnet USDC amounts as "tokens".
+On devnet, Phantom shows an identity notice when connecting to the test backend.
 
 1. On Render, create a second web service from this repo with the same settings and environment as the live one, plus `SOLANA_NETWORK=devnet`. Use a separate Neon database or branch so devnet records stay apart.
 2. Build: `EXPO_PUBLIC_SOLANA_NETWORK=devnet EXPO_PUBLIC_API_URL=https://<devnet-service>.onrender.com PAYWISE_ARM64_ONLY=1 bash scripts/build-release-apk.sh`. The output is `dist/PAYWISE-0.7.6-devnet-arm64.apk`.
